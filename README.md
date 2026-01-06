@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/mcp-banana-image.webp" alt="MCP Banana Image" width="400"/>
+  <img src="https://r2.trigidigital.com/mcp-banana-image.webp" alt="MCP Banana Image" width="400"/>
 </p>
 
 <h1 align="center">MCP Banana Image</h1>
