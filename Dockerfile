@@ -12,12 +12,12 @@ FROM node:20-alpine AS builder
 # These are required if prebuilt binaries are unavailable and build from source is needed
 # - build-base: includes make, g++ (C++17 compiler) - required by node-gyp
 # - python3: required for node-gyp
-# - pkgconfig: required for native module compilation
+# - pkgconf: pkg-config implementation for Alpine (NOT pkgconfig!)
 # - vips-dev: libvips headers AND development files for sharp build
 RUN apk add --no-cache \
     build-base \
     python3 \
-    pkgconfig \
+    pkgconf \
     vips-dev
 
 WORKDIR /app
