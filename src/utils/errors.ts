@@ -283,3 +283,57 @@ export class SecurityError extends BaseError {
     return 'Ensure your request meets security requirements'
   }
 }
+
+/**
+ * Error codes for HTTP transport errors
+ */
+export type HttpTransportErrorCode =
+  | 'SESSION_NOT_FOUND'
+  | 'SESSION_LIMIT_EXCEEDED'
+  | 'AUTHENTICATION_FAILED'
+  | 'PORT_IN_USE'
+  | 'HTTP_TRANSPORT_ERROR'
+
+/**
+ * Error for HTTP transport layer failures with intelligent suggestion system
+ */
+export class HttpTransportError extends BaseError {
+  readonly code: HttpTransportErrorCode
+
+  constructor(
+    message: string,
+    code: HttpTransportErrorCode = 'HTTP_TRANSPORT_ERROR',
+    context?: Record<string, unknown>
+  ) {
+    super(message, context)
+    this.code = code
+  }
+
+  get suggestion(): string {
+    switch (this.code) {
+      case 'SESSION_NOT_FOUND':
+        return 'Start a new session by sending an initialize request without Mcp-Session-Id header'
+      case 'SESSION_LIMIT_EXCEEDED':
+        return 'Maximum concurrent sessions reached. Wait for existing sessions to expire or terminate unused sessions'
+      case 'AUTHENTICATION_FAILED':
+        return 'Provide a valid API key in the X-API-Key header matching MCP_API_KEY environment variable'
+      case 'PORT_IN_USE':
+        return 'Change the port using MCP_HTTP_PORT environment variable or stop the process using the port'
+      default: {
+        const message = this.message.toLowerCase()
+
+        if (message.includes('timeout')) {
+          return 'Increase MCP_HTTP_TIMEOUT environment variable for longer requests'
+        }
+        if (message.includes('cors')) {
+          return 'Configure MCP_CORS_ORIGIN to allow requests from your client origin'
+        }
+        if (message.includes('session')) {
+          return 'Check session management and ensure proper Mcp-Session-Id header handling'
+        }
+
+        return 'Check HTTP transport configuration and server logs'
+      }
+    }
+  }
+}
