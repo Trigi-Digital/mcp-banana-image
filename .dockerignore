@@ -1,0 +1,54 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Environment files (secrets)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Test and coverage
+coverage
+.vitest-cache
+__tests__
+*.test.ts
+*.spec.ts
+
+# Documentation
+docs
+*.md
+!README.md
+
+# Development files
+.husky
+.lintstagedrc
+biome.json
+tsconfig.json
+vitest.config.ts
+
+# Output directory (mounted as volume)
+output
+
+# BMAD files
+_bmad
+_bmad-output
+
+# Misc
+.DS_Store
+Thumbs.db

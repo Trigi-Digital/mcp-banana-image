@@ -1,0 +1,15 @@
+id: ari:cloud:compass:ea93bf78-460b-4bcf-b4a2-670e0af2a330:component/a2ce8800-7b14-457e-9bcc-d769078065a6/1bad75c4-ca29-4974-84be-0432a08c9e81
+name: mcp-banana-image
+description: null
+ownerId: ari:cloud:identity::team/e2bacc14-e282-48bc-b5e0-c41cb4876b60
+configVersion: 1
+typeId: SERVICE
+fields:
+  tier: 4
+links:
+  - name: null
+    type: REPOSITORY
+    url: https://bitbucket.org/trigidigital/mcp-banana-image
+labels:
+  - bitbucket-import
+customFields: []

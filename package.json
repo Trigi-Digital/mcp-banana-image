@@ -1,11 +1,11 @@
 {
-  "name": "mcp-image",
-  "mcpName": "io.github.shinpr/mcp-image",
-  "version": "0.5.3",
-  "description": "MCP server for AI image generation",
+  "name": "mcp-banana-image",
+  "mcpName": "trigidigital/mcp-banana-image",
+  "version": "1.0.0",
+  "description": "MCP server for banana pro image generation",
   "main": "dist/index.js",
   "bin": {
-    "mcp-image": "./dist/index.js"
+    "mcp-banana-image": "./dist/index.js"
   },
   "keywords": [
     "mcp",
@@ -14,20 +14,16 @@
     "image-generation",
     "generative-ai",
     "image-editing",
-    "prompt-enhancement",
+    "image-converter",
     "gemini",
-    "google-ai",
     "nano-banana",
-    "claude-code",
-    "cursor",
-    "codex",
     "typescript"
   ],
-  "author": "Shinsuke Kagawa",
+  "author": "Trigi Digital",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/shinpr/mcp-image.git"
+    "url": "https://bitbucket.org/trigidigital/mcp-banana-image"
   },
   "files": [
     "dist/**/*",
@@ -60,11 +56,15 @@
   "dependencies": {
     "@google/genai": "^1.30.0",
     "@modelcontextprotocol/sdk": "^1.0.0",
+    "cors": "^2.8.5",
+    "express": "^4.22.1",
     "sharp": "^0.34.5"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
     "@testing-library/jest-dom": "^6.6.3",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.25",
     "@types/node": "^20.0.0",
     "@vitest/coverage-v8": "^3.2.4",
     "@vitest/ui": "^3.2.4",

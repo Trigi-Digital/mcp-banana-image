@@ -19,6 +19,23 @@ export interface Config {
 }
 
 /**
+ * Transport mode type
+ */
+export type TransportMode = 'stdio' | 'http'
+
+/**
+ * Transport configuration interface for HTTP mode
+ */
+export interface TransportConfig {
+  mode: TransportMode
+  httpPort: number
+  httpHost: string
+  corsOrigin: string
+  httpTimeout: number
+  mcpApiKey: string
+}
+
+/**
  * Default configuration values
  */
 const DEFAULT_CONFIG = {
@@ -90,4 +107,73 @@ export function getConfig(): Result<Config, ConfigError> {
   }
 
   return validateConfig(config)
+}
+
+/**
+ * Default transport configuration values
+ */
+const DEFAULT_TRANSPORT_CONFIG = {
+  httpPort: 3000,
+  httpHost: '0.0.0.0',
+  corsOrigin: '*',
+  httpTimeout: 300000, // 5 minutes for image generation
+} as const
+
+/**
+ * Loads transport configuration from environment variables
+ * @returns Result containing TransportConfig or ConfigError
+ */
+export function getTransportConfig(): Result<TransportConfig, ConfigError> {
+  const modeEnv = process.env['MCP_TRANSPORT']
+  const mode: TransportMode = modeEnv === 'http' ? 'http' : 'stdio'
+
+  const portEnv = process.env['MCP_HTTP_PORT']
+  const httpPort = portEnv ? Number.parseInt(portEnv, 10) : DEFAULT_TRANSPORT_CONFIG.httpPort
+
+  if (Number.isNaN(httpPort) || httpPort <= 0 || httpPort > 65535) {
+    return Err(
+      new ConfigError(
+        'MCP_HTTP_PORT must be a valid port number (1-65535)',
+        'Set MCP_HTTP_PORT to a valid port number, e.g., 3000'
+      )
+    )
+  }
+
+  const httpHost = process.env['MCP_HTTP_HOST'] || DEFAULT_TRANSPORT_CONFIG.httpHost
+  const corsOrigin = process.env['MCP_CORS_ORIGIN'] || DEFAULT_TRANSPORT_CONFIG.corsOrigin
+
+  const timeoutEnv = process.env['MCP_HTTP_TIMEOUT']
+  const httpTimeout = timeoutEnv
+    ? Number.parseInt(timeoutEnv, 10)
+    : DEFAULT_TRANSPORT_CONFIG.httpTimeout
+
+  if (Number.isNaN(httpTimeout) || httpTimeout <= 0) {
+    return Err(
+      new ConfigError(
+        'MCP_HTTP_TIMEOUT must be a positive number (milliseconds)',
+        'Set MCP_HTTP_TIMEOUT to a positive number, e.g., 300000 for 5 minutes'
+      )
+    )
+  }
+
+  // MCP_API_KEY is required for HTTP mode
+  const mcpApiKey = process.env['MCP_API_KEY'] || ''
+
+  if (mode === 'http' && (!mcpApiKey || mcpApiKey.trim().length === 0)) {
+    return Err(
+      new ConfigError(
+        'MCP_API_KEY is required for HTTP transport mode',
+        'Set MCP_API_KEY environment variable for API authentication'
+      )
+    )
+  }
+
+  return Ok({
+    mode,
+    httpPort,
+    httpHost,
+    corsOrigin,
+    httpTimeout,
+    mcpApiKey,
+  })
 }
