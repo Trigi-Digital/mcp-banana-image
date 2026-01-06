@@ -232,10 +232,48 @@ export class MCPServerImpl {
   }
 
   /**
+   * Normalize parameter aliases to canonical names
+   * Handles common variations that AI clients might send
+   */
+  private normalizeParams(params: Record<string, unknown>): GenerateImageParams {
+    const normalized: Record<string, unknown> = { ...params }
+
+    // Map common aliases to canonical parameter names
+    const aliases: Record<string, string> = {
+      format: 'outputFormat',
+      output_format: 'outputFormat',
+      aspect_ratio: 'aspectRatio',
+      image_size: 'imageSize',
+      file_name: 'fileName',
+      input_image_path: 'inputImagePath',
+      input_image: 'inputImage',
+      input_image_mime_type: 'inputImageMimeType',
+      blend_images: 'blendImages',
+      maintain_character_consistency: 'maintainCharacterConsistency',
+      use_world_knowledge: 'useWorldKnowledge',
+      use_google_search: 'useGoogleSearch',
+      compression_preset: 'compressionPreset',
+      strip_metadata: 'stripMetadata',
+    }
+
+    for (const [alias, canonical] of Object.entries(aliases)) {
+      if (alias in normalized && !(canonical in normalized)) {
+        normalized[canonical] = normalized[alias]
+        delete normalized[alias]
+      }
+    }
+
+    return normalized as unknown as GenerateImageParams
+  }
+
+  /**
    * Simplified image generation handler
    */
-  private async handleGenerateImage(params: GenerateImageParams) {
+  private async handleGenerateImage(rawParams: GenerateImageParams) {
     const result = await ErrorHandler.wrapWithResultType(async () => {
+      // Normalize parameter aliases (e.g., format -> outputFormat)
+      const params = this.normalizeParams(rawParams as unknown as Record<string, unknown>)
+
       // Validate input
       const validationResult = validateGenerateImageParams(params)
       if (!validationResult.success) {
