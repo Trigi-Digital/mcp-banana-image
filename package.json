@@ -1,7 +1,7 @@
 {
   "name": "mcp-banana-image",
   "mcpName": "trigidigital/mcp-banana-image",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MCP server for banana pro image generation",
   "main": "dist/index.js",
   "bin": {
@@ -23,10 +23,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://bitbucket.org/trigidigital/mcp-banana-image"
+    "url": "https://github.com/trigidigital/mcp-banana-image"
   },
+  "homepage": "https://trigidigital.com",
   "files": [
     "dist/**/*",
+    "assets/**/*",
     "!dist/**/*.test.js",
     "!dist/**/*.test.d.ts",
     "!dist/__tests__",
