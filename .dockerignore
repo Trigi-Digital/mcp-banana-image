@@ -39,7 +39,6 @@ docs
 .husky
 .lintstagedrc
 biome.json
-tsconfig.json
 vitest.config.ts
 
 # Output directory (mounted as volume)
