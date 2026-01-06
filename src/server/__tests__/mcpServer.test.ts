@@ -182,7 +182,7 @@ describe('MCP Server', () => {
 
     // Verify that server info is set correctly
     const serverInfo = mcpServer.getServerInfo()
-    expect(serverInfo.name).toBe('mcp-image-server')
+    expect(serverInfo.name).toBe('mcp-banana-image-server')
     expect(serverInfo.version).toBe('0.1.0')
   })
 

@@ -1,0 +1,89 @@
+# Bitbucket Pipelines Configuration
+# Trigger: main branch only
+
+image: node:20
+
+definitions:
+  caches:
+    npm: ~/.npm
+
+  services:
+    docker:
+      memory: 2048
+
+  steps:
+    - step: &lint
+        name: Lint & Format Check
+        caches:
+          - npm
+        script:
+          - npm ci
+          - npm run lint
+          - npm run format:check
+
+    - step: &build
+        name: Build
+        caches:
+          - npm
+        script:
+          - npm ci
+          - npm run build
+        artifacts:
+          - dist/**
+
+    - step: &test
+        name: Run Tests
+        caches:
+          - npm
+        script:
+          - npm ci
+          - npm test
+
+    - step: &publish-npm
+        name: Publish to npm
+        caches:
+          - npm
+        script:
+          - npm ci
+          - npm run build
+          # Configure npm auth using repository variable NPM_TOKEN
+          - echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+          # Check if version already published
+          - |
+            PACKAGE_NAME=$(node -p "require('./package.json').name")
+            PACKAGE_VERSION=$(node -p "require('./package.json').version")
+            echo "Checking if ${PACKAGE_NAME}@${PACKAGE_VERSION} exists..."
+            if npm view "${PACKAGE_NAME}@${PACKAGE_VERSION}" version 2>/dev/null; then
+              echo "Version ${PACKAGE_VERSION} already published, skipping..."
+            else
+              echo "Publishing ${PACKAGE_NAME}@${PACKAGE_VERSION}..."
+              npm publish --access public
+              echo "Successfully published ${PACKAGE_NAME}@${PACKAGE_VERSION}"
+            fi
+
+    - step: &build-docker
+        name: Build & Push Docker Image
+        services:
+          - docker
+        caches:
+          - npm
+        script:
+          - echo "Building Docker image mcp-banana-image:latest..."
+          - docker build -t mcp-banana-image:latest .
+          # Login to Docker Hub
+          - echo ${DOCKERHUB_PASSWORD} | docker login -u ${DOCKERHUB_USERNAME} --password-stdin
+          # Tag and push
+          - docker tag mcp-banana-image:latest ${DOCKERHUB_USERNAME}/mcp-banana-image:latest
+          - docker push ${DOCKERHUB_USERNAME}/mcp-banana-image:latest
+          - echo "Successfully pushed ${DOCKERHUB_USERNAME}/mcp-banana-image:latest"
+
+pipelines:
+  branches:
+    main:
+      - parallel:
+          - step: *lint
+          - step: *test
+      - step: *build
+      - parallel:
+          - step: *publish-npm
+          - step: *build-docker

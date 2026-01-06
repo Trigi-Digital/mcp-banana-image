@@ -45,7 +45,7 @@ import { ErrorHandler } from './errorHandler'
  * Default MCP server configuration
  */
 const DEFAULT_CONFIG: MCPServerConfig = {
-  name: 'mcp-image-server',
+  name: 'mcp-banana-image-server',
   version: '0.1.0',
   defaultOutputDir: './output',
 }

@@ -1,11 +1,11 @@
 {
-  "name": "mcp-image",
-  "mcpName": "io.github.shinpr/mcp-image",
-  "version": "0.5.3",
-  "description": "MCP server for AI image generation",
+  "name": "mcp-banana-image",
+  "mcpName": "trigidigital/mcp-banana-image",
+  "version": "1.0.0",
+  "description": "MCP server for banana pro image generation",
   "main": "dist/index.js",
   "bin": {
-    "mcp-image": "./dist/index.js"
+    "mcp-banana-image": "./dist/index.js"
   },
   "keywords": [
     "mcp",
@@ -14,20 +14,16 @@
     "image-generation",
     "generative-ai",
     "image-editing",
-    "prompt-enhancement",
+    "image-converter",
     "gemini",
-    "google-ai",
     "nano-banana",
-    "claude-code",
-    "cursor",
-    "codex",
     "typescript"
   ],
-  "author": "Shinsuke Kagawa",
+  "author": "Trigi Digital",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/shinpr/mcp-image.git"
+    "url": "https://bitbucket.org/trigidigital/mcp-banana-image"
   },
   "files": [
     "dist/**/*",

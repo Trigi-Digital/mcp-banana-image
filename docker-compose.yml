@@ -1,9 +1,9 @@
 services:
-  mcp-image:
+  mcp-banana-image:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: mcp-image
+    container_name: mcp-banana-image
     ports:
       - "3000:3000"
     volumes:

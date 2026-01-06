@@ -1,20 +1,20 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.shinpr/mcp-image",
-  "description": "AI image generation MCP server using Nano Banana Pro with intelligent prompt enhancement",
-  "vendor": "Shinsuke Kagawa",
+  "name": "trigidigital/mcp-banana-image",
+  "description": "AI image generation MCP server using Nano Banana Pro with intelligent prompt enhancement, format conversion, and compression",
+  "vendor": "Trigi Digital",
   "license": "MIT",
   "repository": {
-    "url": "https://github.com/shinpr/mcp-image",
-    "source": "github"
+    "url": "https://bitbucket.org/trigidigital/mcp-banana-image",
+    "source": "bitbucket"
   },
-  "version": "0.5.3",
+  "version": "1.0.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
-      "identifier": "mcp-image",
-      "version": "0.5.3",
+      "identifier": "mcp-banana-image",
+      "version": "1.0.0",
       "transport": {
         "type": "stdio"
       },
@@ -61,6 +61,8 @@
     "mcp",
     "mcp-server",
     "image-generation",
+    "image-conversion",
+    "image-compression",
     "generative-ai",
     "image-editing",
     "prompt-enhancement",
@@ -70,6 +72,6 @@
     "google-ai",
     "ai-tools"
   ],
-  "homepage": "https://github.com/shinpr/mcp-image",
-  "documentation": "https://github.com/shinpr/mcp-image#readme"
+  "homepage": "https://bitbucket.org/trigidigital/mcp-banana-image",
+  "documentation": "https://bitbucket.org/trigidigital/mcp-banana-image#readme"
 }
