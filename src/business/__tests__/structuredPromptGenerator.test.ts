@@ -2,10 +2,9 @@
  * Tests for StructuredPromptGenerator
  */
 
+import { Err, GeminiAPIError, Ok } from 'src/shared/result-types'
 import { describe, expect, it, vi } from 'vitest'
 import type { GeminiTextClient } from '../../api/geminiTextClient'
-import { Err, Ok } from '../../types/result'
-import { GeminiAPIError } from '../../utils/errors'
 import { StructuredPromptGeneratorImpl } from '../structuredPromptGenerator'
 
 describe('StructuredPromptGenerator', () => {

@@ -36,9 +36,9 @@ import { type GeminiClient, createGeminiClient } from '../api/geminiClient'
 import { type GeminiTextClient, createGeminiTextClient } from '../api/geminiTextClient'
 
 // Utilities
-import { getConfig } from '../utils/config'
-import { Logger } from '../utils/logger'
-import { SecurityManager } from '../utils/security'
+import { getConfig } from 'src/shared/config'
+import { Logger } from 'src/shared/logger'
+import { type SecurityManager, createSecurityManager } from 'src/shared/security'
 import { ErrorHandler } from './errorHandler'
 
 /**
@@ -70,7 +70,7 @@ export class MCPServerImpl {
     this.logger = new Logger()
     this.fileManager = createFileManager()
     this.responseBuilder = createResponseBuilder()
-    this.securityManager = new SecurityManager()
+    this.securityManager = createSecurityManager()
     this.imageProcessor = createImageProcessor()
   }
 
@@ -420,13 +420,19 @@ export class MCPServerImpl {
         throw sanitizedPath.error
       }
 
-      const saveResult = await this.fileManager.saveImage(finalImageBuffer, sanitizedPath.data)
+      const saveResult = await this.fileManager.saveImage(finalImageBuffer, {
+        outputPath: sanitizedPath.data,
+      })
       if (!saveResult.success) {
         throw saveResult.error
       }
 
-      // Build response
-      return this.responseBuilder.buildSuccessResponse(generationResult.data, saveResult.data)
+      // Build response using legacy method for compatibility
+      // TODO: Migrate to buildSuccess() when MCP SDK types are updated to support resource content
+      return this.responseBuilder.buildSuccessResponse(
+        generationResult.data,
+        saveResult.data.filePath
+      )
     }, 'image-generation')
 
     if (result.ok) {

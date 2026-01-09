@@ -4,10 +4,9 @@
  * Applies 7 best practices and 3 feature perspectives through intelligent selection
  */
 
+import type { Result } from 'src/shared/result-types'
+import { Err, GeminiAPIError, Ok } from 'src/shared/result-types'
 import type { GeminiTextClient } from '../api/geminiTextClient'
-import type { Result } from '../types/result'
-import { Err, Ok } from '../types/result'
-import { GeminiAPIError } from '../utils/errors'
 
 /**
  * System prompt for structured prompt generation optimized for image generation

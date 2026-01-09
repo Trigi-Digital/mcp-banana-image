@@ -10,9 +10,9 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import cors from 'cors'
 import express, { type Express, type NextFunction, type Request, type Response } from 'express'
 import { createMCPServer } from 'src/server/mcpServer'
-import type { TransportConfig } from 'src/utils/config'
-import { HttpTransportError } from 'src/utils/errors'
-import { Logger } from 'src/utils/logger'
+import type { TransportConfig } from 'src/shared/config'
+import { Logger } from 'src/shared/logger'
+import { HttpTransportError } from 'src/shared/result-types'
 
 const logger = new Logger()
 

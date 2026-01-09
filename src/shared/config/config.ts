@@ -3,44 +3,16 @@
  * Handles environment variables and configuration validation
  */
 
-import type { Result } from '../types/result'
-import { Err, Ok } from '../types/result'
-import { ConfigError } from './errors'
-
-/**
- * Configuration interface
- */
-export interface Config {
-  geminiApiKey: string
-  geminiBaseUrl?: string // Custom API endpoint URL (optional)
-  imageOutputDir: string
-  apiTimeout: number
-  skipPromptEnhancement: boolean // Skip prompt enhancement for direct control
-}
-
-/**
- * Transport mode type
- */
-export type TransportMode = 'stdio' | 'http'
-
-/**
- * Transport configuration interface for HTTP mode
- */
-export interface TransportConfig {
-  mode: TransportMode
-  httpPort: number
-  httpHost: string
-  corsOrigin: string
-  httpTimeout: number
-  mcpApiKey: string
-}
+import type { Result } from '../result-types'
+import { ConfigError, Err, Ok } from '../result-types'
+import type { Config, TransportConfig, TransportMode } from './types'
 
 /**
  * Default configuration values
  */
 const DEFAULT_CONFIG = {
   imageOutputDir: './output',
-  apiTimeout: 30000, // 30 seconds
+  apiTimeout: 30000,
 } as const
 
 /**
@@ -49,11 +21,11 @@ const DEFAULT_CONFIG = {
  * @returns Result containing validated config or ConfigError
  */
 export function validateConfig(config: Config): Result<Config, ConfigError> {
-  // Validate GEMINI_API_KEY
   if (!config.geminiApiKey || config.geminiApiKey.trim().length === 0) {
     return Err(
       new ConfigError(
-        'GEMINI_API_KEY is required but not provided',
+        'Configuration failed: GEMINI_API_KEY is required but not provided. ' +
+          'Set GEMINI_API_KEY environment variable with your Google AI API key.',
         'Set GEMINI_API_KEY environment variable with your Google AI API key'
       )
     )
@@ -62,27 +34,28 @@ export function validateConfig(config: Config): Result<Config, ConfigError> {
   if (config.geminiApiKey.length < 10) {
     return Err(
       new ConfigError(
-        'GEMINI_API_KEY appears to be invalid - must be at least 10 characters',
+        'Configuration failed: GEMINI_API_KEY appears to be invalid - must be at least 10 characters. ' +
+          'Set the GEMINI_API_KEY environment variable to your valid Google AI API key.',
         'Set the GEMINI_API_KEY environment variable to your valid Google AI API key'
       )
     )
   }
 
-  // Validate apiTimeout
   if (config.apiTimeout <= 0) {
     return Err(
       new ConfigError(
-        'API timeout must be a positive number',
+        'Configuration failed: API timeout must be a positive number. ' +
+          'Set a positive timeout value in milliseconds (e.g., 30000 for 30 seconds).',
         'Set a positive timeout value in milliseconds (e.g., 30000 for 30 seconds)'
       )
     )
   }
 
-  // Validate imageOutputDir (basic check - non-empty string)
   if (!config.imageOutputDir || config.imageOutputDir.trim().length === 0) {
     return Err(
       new ConfigError(
-        'IMAGE_OUTPUT_DIR cannot be empty',
+        'Configuration failed: IMAGE_OUTPUT_DIR cannot be empty. ' +
+          'Set IMAGE_OUTPUT_DIR to a valid directory path.',
         'Set IMAGE_OUTPUT_DIR to a valid directory path'
       )
     )
@@ -116,7 +89,7 @@ const DEFAULT_TRANSPORT_CONFIG = {
   httpPort: 3000,
   httpHost: '0.0.0.0',
   corsOrigin: '*',
-  httpTimeout: 300000, // 5 minutes for image generation
+  httpTimeout: 300000,
 } as const
 
 /**
@@ -133,7 +106,8 @@ export function getTransportConfig(): Result<TransportConfig, ConfigError> {
   if (Number.isNaN(httpPort) || httpPort <= 0 || httpPort > 65535) {
     return Err(
       new ConfigError(
-        'MCP_HTTP_PORT must be a valid port number (1-65535)',
+        'Configuration failed: MCP_HTTP_PORT must be a valid port number (1-65535). ' +
+          'Set MCP_HTTP_PORT to a valid port number, e.g., 3000.',
         'Set MCP_HTTP_PORT to a valid port number, e.g., 3000'
       )
     )
@@ -150,19 +124,20 @@ export function getTransportConfig(): Result<TransportConfig, ConfigError> {
   if (Number.isNaN(httpTimeout) || httpTimeout <= 0) {
     return Err(
       new ConfigError(
-        'MCP_HTTP_TIMEOUT must be a positive number (milliseconds)',
+        'Configuration failed: MCP_HTTP_TIMEOUT must be a positive number (milliseconds). ' +
+          'Set MCP_HTTP_TIMEOUT to a positive number, e.g., 300000 for 5 minutes.',
         'Set MCP_HTTP_TIMEOUT to a positive number, e.g., 300000 for 5 minutes'
       )
     )
   }
 
-  // MCP_API_KEY is required for HTTP mode
   const mcpApiKey = process.env['MCP_API_KEY'] || ''
 
   if (mode === 'http' && (!mcpApiKey || mcpApiKey.trim().length === 0)) {
     return Err(
       new ConfigError(
-        'MCP_API_KEY is required for HTTP transport mode',
+        'Configuration failed: MCP_API_KEY is required for HTTP transport mode. ' +
+          'Set MCP_API_KEY environment variable for API authentication.',
         'Set MCP_API_KEY environment variable for API authentication'
       )
     )

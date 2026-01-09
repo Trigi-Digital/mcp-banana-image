@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MCPServerImpl, createMCPServer } from '../mcpServer'
 
-// Mock the Gemini client for unit tests
-vi.mock('../../api/geminiClient', () => {
+// Mock the core providers module (source of truth)
+vi.mock('src/core/providers', () => {
   return {
     createGeminiClient: vi.fn().mockImplementation(() => {
       const mockClient = {
@@ -10,19 +10,30 @@ vi.mock('../../api/geminiClient', () => {
           success: true,
           data: {
             imageData: Buffer.from('mock-image-data', 'utf-8'),
+            mimeType: 'image/png',
             metadata: {
               model: 'gemini-3-pro-image-preview-preview',
               prompt: 'test prompt',
-              mimeType: 'image/png',
               timestamp: new Date(),
               inputImageProvided: false,
-              processingTime: 1500,
             },
           },
         }),
       }
       return { success: true, data: mockClient }
     }),
+    resetGeminiClient: vi.fn(),
+    createGeminiTextClient: vi.fn().mockImplementation(() => {
+      const mockTextClient = {
+        generateText: vi.fn().mockResolvedValue({
+          success: true,
+          data: 'Enhanced prompt for image generation',
+        }),
+        validateConnection: vi.fn().mockResolvedValue({ success: true }),
+      }
+      return { success: true, data: mockTextClient }
+    }),
+    resetGeminiTextClient: vi.fn(),
   }
 })
 
@@ -54,13 +65,12 @@ vi.mock('../../business/imageGenerator', () => {
           success: true,
           data: {
             imageData: Buffer.from('mock-image-data', 'utf-8'),
+            mimeType: 'image/png',
             metadata: {
               model: 'gemini-3-pro-image-preview-preview',
               prompt: 'test prompt',
-              mimeType: 'image/png',
               timestamp: new Date(),
               inputImageProvided: false,
-              processingTime: 1500,
             },
           },
         }),
@@ -127,8 +137,7 @@ vi.mock('../../business/responseBuilder', () => {
 // Mock the InputValidator for unit tests
 vi.mock('../../business/inputValidator', async () => {
   const originalModule = await vi.importActual('../../business/inputValidator')
-  const { Err, Ok } = await vi.importActual('../../types/result')
-  const { InputValidationError } = await vi.importActual('../../utils/errors')
+  const { Err, Ok, InputValidationError } = await vi.importActual('../../shared/result-types')
 
   return {
     ...originalModule,

@@ -3,16 +3,21 @@
  * Provides centralized error handling and Result type wrapping
  */
 
-import type { McpToolResponse } from '../types/mcp'
+import { Logger } from 'src/shared/logger'
 import {
   ConfigError,
   FileOperationError,
   GeminiAPIError,
   InputValidationError,
   NetworkError,
-  type Result,
-} from '../utils/errors'
-import { Logger } from '../utils/logger'
+} from 'src/shared/result-types'
+import type { McpToolResponse } from '../types/mcp'
+
+/**
+ * Internal Result type for error handler wrapping
+ * Uses ok/value/error pattern for compatibility with existing code
+ */
+type WrapResult<T, E extends Error> = { ok: true; value: T } | { ok: false; error: E }
 
 // Create logger instance for error handling
 const logger = new Logger()
@@ -54,7 +59,7 @@ function handleError(error: Error): McpToolResponse {
 async function wrapWithResultType<T>(
   operation: () => Promise<T>,
   context?: string
-): Promise<Result<T, Error>> {
+): Promise<WrapResult<T, Error>> {
   try {
     const result = await operation()
     return { ok: true, value: result }

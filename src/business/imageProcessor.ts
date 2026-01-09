@@ -4,10 +4,9 @@
  */
 
 import sharp from 'sharp'
+import type { Result } from 'src/shared/result-types'
+import { Err, FileOperationError, Ok } from 'src/shared/result-types'
 import type { CompressionPreset, OutputFormat } from 'src/types/mcp'
-import type { Result } from 'src/types/result'
-import { Err, Ok } from 'src/types/result'
-import { FileOperationError } from 'src/utils/errors'
 
 export type { OutputFormat }
 

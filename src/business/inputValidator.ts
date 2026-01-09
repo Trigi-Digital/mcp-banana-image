@@ -5,15 +5,14 @@
 
 import { existsSync } from 'node:fs'
 import { extname } from 'node:path'
+import type { Result } from 'src/shared/result-types'
+import { Err, InputValidationError, Ok } from 'src/shared/result-types'
 import type {
   AspectRatio,
   CompressionPreset,
   GenerateImageParams,
   OutputFormat,
 } from 'src/types/mcp'
-import type { Result } from '../types/result'
-import { Err, Ok } from '../types/result'
-import { InputValidationError } from '../utils/errors'
 
 // Constants for validation limits
 const PROMPT_MIN_LENGTH = 1

@@ -1,6 +1,8 @@
 /**
- * Custom error classes for MCP server
- * Provides specific error types with structured error codes and suggestions
+ * Result types and error handling
+ *
+ * Provides type-safe error handling with discriminated unions.
+ * This is the foundation for all error handling in the application.
  */
 
 /**
@@ -11,13 +13,67 @@ export interface StructuredError {
   message: string
   suggestion: string
   timestamp: string
+  retryable: boolean
   context?: Record<string, unknown>
 }
 
 /**
- * Result type pattern for explicit error handling
+ * Result type that represents either success with data or failure with error
+ * Uses discriminated union for type-safe access
  */
-export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E }
+export type Result<T, E extends Error> = { success: true; data: T } | { success: false; error: E }
+
+/**
+ * Utility type for extracting success result
+ */
+export type SuccessResult<T> = { success: true; data: T }
+
+/**
+ * Utility type for extracting error result
+ */
+export type ErrorResult<E extends Error> = { success: false; error: E }
+
+/**
+ * Helper function to create a successful Result
+ * @param data The data to wrap in a successful Result
+ * @returns A successful Result containing the data
+ */
+export function Ok<T>(data: T): Result<T, never> {
+  return {
+    success: true,
+    data,
+  }
+}
+
+/**
+ * Helper function to create an error Result
+ * @param error The error to wrap in a failed Result
+ * @returns A failed Result containing the error
+ */
+export function Err<E extends Error>(error: E): Result<never, E> {
+  return {
+    success: false,
+    error,
+  }
+}
+
+/**
+ * Type guard to check if a Result is successful
+ */
+export function isOk<T, E extends Error>(result: Result<T, E>): result is SuccessResult<T> {
+  return result.success === true
+}
+
+/**
+ * Type guard to check if a Result is an error
+ */
+export function isErr<T, E extends Error>(result: Result<T, E>): result is ErrorResult<E> {
+  return result.success === false
+}
+
+// ========================================
+// Error Classes
+// ========================================
 
 /**
  * Base class for all application errors with structured error support
@@ -27,12 +83,14 @@ export abstract class BaseError extends Error {
   abstract readonly suggestion: string
   readonly timestamp: string
   readonly context: Record<string, unknown> | undefined
+  readonly retryable: boolean
 
-  constructor(message: string, context?: Record<string, unknown>) {
+  constructor(message: string, context?: Record<string, unknown>, retryable = false) {
     super(message)
     this.name = this.constructor.name
     this.timestamp = new Date().toISOString()
     this.context = context
+    this.retryable = retryable
   }
 
   toStructuredError(): StructuredError {
@@ -41,8 +99,65 @@ export abstract class BaseError extends Error {
       message: this.message,
       suggestion: this.suggestion,
       timestamp: this.timestamp,
+      retryable: this.retryable,
       ...(this.context && { context: this.context }),
     }
+  }
+}
+
+/**
+ * Error for configuration failures
+ */
+export class ConfigError extends BaseError {
+  readonly code = 'CONFIG_ERROR'
+
+  constructor(
+    message: string,
+    public readonly suggestion: string,
+    context?: Record<string, unknown>,
+    retryable = false
+  ) {
+    super(message, context, retryable)
+  }
+}
+
+/**
+ * Error for security violations and attacks with intelligent suggestion system
+ */
+export class SecurityError extends BaseError {
+  readonly code = 'SECURITY_ERROR'
+
+  constructor(message: string, context?: Record<string, unknown>, retryable = false) {
+    super(message, context, retryable)
+  }
+
+  get suggestion(): string {
+    const message = this.message.toLowerCase()
+
+    if (message.includes('null byte')) {
+      return 'Ensure your request meets security requirements'
+    }
+    if (message.includes('url') || message.includes('http://') || message.includes('https://')) {
+      return 'Use a local file path instead of URL'
+    }
+    if (message.includes('path') || message.includes('traversal') || message.includes('..')) {
+      return 'Use valid file paths within allowed directories only'
+    }
+    if (
+      message.includes('extension') ||
+      message.includes('filetype') ||
+      message.includes('format')
+    ) {
+      return 'Use supported file extensions: .png, .jpg, .jpeg, .webp'
+    }
+    if (message.includes('size') || message.includes('large') || message.includes('limit')) {
+      return 'Ensure file size is within allowed limits (max 10MB)'
+    }
+    if (message.includes('malicious') || message.includes('suspicious')) {
+      return 'The request contains potentially harmful content. Please review and try again'
+    }
+
+    return 'Ensure your request meets security requirements'
   }
 }
 
@@ -54,9 +169,11 @@ export class InputValidationError extends BaseError {
 
   constructor(
     message: string,
-    public readonly suggestion: string
+    public readonly suggestion: string,
+    context?: Record<string, unknown>,
+    retryable = false
   ) {
-    super(message)
+    super(message, context, retryable)
   }
 }
 
@@ -65,6 +182,10 @@ export class InputValidationError extends BaseError {
  */
 export class FileOperationError extends BaseError {
   readonly code = 'FILE_OPERATION_ERROR'
+
+  constructor(message: string, context?: Record<string, unknown>, retryable = false) {
+    super(message, context, retryable)
+  }
 
   get suggestion(): string {
     const message = this.message.toLowerCase()
@@ -111,22 +232,20 @@ export class GeminiAPIError extends BaseError {
   constructor(
     message: string,
     suggestionOrContext?: string | Record<string, unknown>,
-    statusCodeOrContext?: number | Record<string, unknown>
+    statusCodeOrContext?: number | Record<string, unknown>,
+    retryable = false
   ) {
     let context: Record<string, unknown> | undefined
     let statusCode: number | undefined
 
-    // Handle backward compatibility with old constructor signature
     if (typeof suggestionOrContext === 'string') {
-      // Old signature: (message, suggestion, statusCode?)
       statusCode = typeof statusCodeOrContext === 'number' ? statusCodeOrContext : undefined
     } else {
-      // New signature: (message, context?, statusCode?)
       context = suggestionOrContext
       statusCode = typeof statusCodeOrContext === 'number' ? statusCodeOrContext : undefined
     }
 
-    super(message, context)
+    super(message, context, retryable)
 
     if (typeof suggestionOrContext === 'string') {
       this.customSuggestion = suggestionOrContext
@@ -136,12 +255,10 @@ export class GeminiAPIError extends BaseError {
   }
 
   get suggestion(): string {
-    // Use custom suggestion if provided (backward compatibility)
     if (this.customSuggestion) {
       return this.customSuggestion
     }
 
-    // Check if suggestion is in context
     if (
       this.context &&
       'suggestion' in this.context &&
@@ -150,7 +267,6 @@ export class GeminiAPIError extends BaseError {
       return this.context['suggestion']
     }
 
-    // Otherwise use intelligent suggestion system
     const message = this.message.toLowerCase()
 
     if (message.includes('authentication') || message.includes('unauthorized')) {
@@ -183,22 +299,20 @@ export class NetworkError extends BaseError {
   constructor(
     message: string,
     suggestionOrContext?: string | Record<string, unknown>,
-    causeOrContext?: Error | Record<string, unknown>
+    causeOrContext?: Error | Record<string, unknown>,
+    retryable = true
   ) {
     let context: Record<string, unknown> | undefined
     let cause: Error | undefined
 
-    // Handle backward compatibility with old constructor signature
     if (typeof suggestionOrContext === 'string') {
-      // Old signature: (message, suggestion, cause?)
       cause = causeOrContext instanceof Error ? causeOrContext : undefined
     } else {
-      // New signature: (message, context?, cause?)
       context = suggestionOrContext
       cause = causeOrContext instanceof Error ? causeOrContext : undefined
     }
 
-    super(message, context)
+    super(message, context, retryable)
 
     if (typeof suggestionOrContext === 'string') {
       this.customSuggestion = suggestionOrContext
@@ -208,12 +322,10 @@ export class NetworkError extends BaseError {
   }
 
   get suggestion(): string {
-    // Use custom suggestion if provided (backward compatibility)
     if (this.customSuggestion) {
       return this.customSuggestion
     }
 
-    // Otherwise use intelligent suggestion system
     const message = this.message.toLowerCase()
     const stack = this.stack?.toLowerCase() || ''
 
@@ -238,53 +350,6 @@ export class NetworkError extends BaseError {
 }
 
 /**
- * Error for configuration failures
- */
-export class ConfigError extends BaseError {
-  readonly code = 'CONFIG_ERROR'
-
-  constructor(
-    message: string,
-    public readonly suggestion: string
-  ) {
-    super(message)
-  }
-}
-
-/**
- * Error for security violations and attacks with intelligent suggestion system
- */
-export class SecurityError extends BaseError {
-  readonly code = 'SECURITY_ERROR'
-
-  get suggestion(): string {
-    const message = this.message.toLowerCase()
-
-    if (message.includes('null byte')) {
-      return 'Ensure your request meets security requirements'
-    }
-    if (message.includes('path') || message.includes('traversal') || message.includes('..')) {
-      return 'Use valid file paths within allowed directories only'
-    }
-    if (
-      message.includes('extension') ||
-      message.includes('filetype') ||
-      message.includes('format')
-    ) {
-      return 'Use supported file extensions: .png, .jpg, .jpeg, .webp'
-    }
-    if (message.includes('size') || message.includes('large') || message.includes('limit')) {
-      return 'Ensure file size is within allowed limits (max 10MB)'
-    }
-    if (message.includes('malicious') || message.includes('suspicious')) {
-      return 'The request contains potentially harmful content. Please review and try again'
-    }
-
-    return 'Ensure your request meets security requirements'
-  }
-}
-
-/**
  * Error codes for HTTP transport errors
  */
 export type HttpTransportErrorCode =
@@ -303,9 +368,10 @@ export class HttpTransportError extends BaseError {
   constructor(
     message: string,
     code: HttpTransportErrorCode = 'HTTP_TRANSPORT_ERROR',
-    context?: Record<string, unknown>
+    context?: Record<string, unknown>,
+    retryable = false
   ) {
-    super(message, context)
+    super(message, context, retryable)
     this.code = code
   }
 
