@@ -1,0 +1,242 @@
+/**
+ * Tests for Tool Registry
+ */
+
+import {
+  ToolNames,
+  getAllToolDefinitions,
+  getRegisteredTools,
+  getToolDefinition,
+  getToolHandler,
+  isValidToolName,
+  registerToolHandler,
+  validateToolNameFormat,
+} from '../index'
+
+describe('tool registry', () => {
+  describe('getRegisteredTools', () => {
+    it('should return all 4 Phase 1 tools', () => {
+      const tools = getRegisteredTools()
+      expect(tools).toHaveLength(4)
+    })
+
+    it('should include generate_image tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'generate_image')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('Generate images from simple text prompts')
+    })
+
+    it('should include generate_image_pro tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'generate_image_pro')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('full control')
+    })
+
+    it('should include edit_image tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'edit_image')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('Edit existing images')
+    })
+
+    it('should include convert_image tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'convert_image')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('Convert images between formats')
+    })
+
+    it('should have inputSchema for all tools', () => {
+      const tools = getRegisteredTools()
+      for (const tool of tools) {
+        expect(tool.inputSchema).toBeDefined()
+        expect(tool.inputSchema.type).toBe('object')
+      }
+    })
+  })
+
+  describe('getToolHandler', () => {
+    it('should return handler for valid tool name', () => {
+      const handler = getToolHandler('generate_image')
+      expect(handler).toBeDefined()
+      expect(typeof handler).toBe('function')
+    })
+
+    it('should return undefined for invalid tool name', () => {
+      const handler = getToolHandler('nonexistent_tool')
+      expect(handler).toBeUndefined()
+    })
+
+    it('should return undefined for invalid tool name format', () => {
+      const handler = getToolHandler('tool-with-dashes')
+      expect(handler).toBeUndefined()
+    })
+
+    it('should return undefined for tool name with special characters', () => {
+      const handler = getToolHandler('tool;drop table')
+      expect(handler).toBeUndefined()
+    })
+
+    it('should return undefined for tool name starting with number', () => {
+      const handler = getToolHandler('123tool')
+      expect(handler).toBeUndefined()
+    })
+  })
+
+  describe('getToolDefinition', () => {
+    it('should return complete definition for valid tool', () => {
+      const def = getToolDefinition('generate_image')
+      expect(def).toBeDefined()
+      expect(def?.tool.name).toBe('generate_image')
+      expect(def?.handler).toBeDefined()
+      expect(def?.metadata).toBeDefined()
+    })
+
+    it('should include metadata with category and phase', () => {
+      const def = getToolDefinition('generate_image')
+      expect(def?.metadata.category).toBe('generation')
+      expect(def?.metadata.phase).toBe(1)
+      expect(def?.metadata.experimental).toBe(false)
+    })
+
+    it('should return undefined for invalid tool', () => {
+      const def = getToolDefinition('invalid_tool')
+      expect(def).toBeUndefined()
+    })
+  })
+
+  describe('getAllToolDefinitions', () => {
+    it('should return all tool definitions', () => {
+      const defs = getAllToolDefinitions()
+      expect(defs).toHaveLength(4)
+    })
+
+    it('should include all Phase 1 tools', () => {
+      const defs = getAllToolDefinitions()
+      const names = defs.map((d) => d.tool.name)
+      expect(names).toContain('generate_image')
+      expect(names).toContain('generate_image_pro')
+      expect(names).toContain('edit_image')
+      expect(names).toContain('convert_image')
+    })
+  })
+
+  describe('registerToolHandler', () => {
+    it('should register new handler for existing tool', () => {
+      const customHandler = vi.fn().mockResolvedValue({
+        content: [{ type: 'text', text: 'custom' }],
+        isError: false,
+      })
+
+      const result = registerToolHandler(ToolNames.GENERATE_IMAGE, customHandler)
+      expect(result).toBe(true)
+
+      const handler = getToolHandler('generate_image')
+      expect(handler).toBe(customHandler)
+    })
+
+    it('should return false for non-existent tool', () => {
+      const result = registerToolHandler('nonexistent' as any, vi.fn())
+      expect(result).toBe(false)
+    })
+  })
+
+  describe('ToolNames', () => {
+    it('should have all Phase 1 tool names', () => {
+      expect(ToolNames.GENERATE_IMAGE).toBe('generate_image')
+      expect(ToolNames.GENERATE_IMAGE_PRO).toBe('generate_image_pro')
+      expect(ToolNames.EDIT_IMAGE).toBe('edit_image')
+      expect(ToolNames.CONVERT_IMAGE).toBe('convert_image')
+    })
+  })
+
+  describe('isValidToolName', () => {
+    it('should return true for valid tool names', () => {
+      expect(isValidToolName('generate_image')).toBe(true)
+      expect(isValidToolName('generate_image_pro')).toBe(true)
+      expect(isValidToolName('edit_image')).toBe(true)
+      expect(isValidToolName('convert_image')).toBe(true)
+    })
+
+    it('should return false for invalid tool names', () => {
+      expect(isValidToolName('invalid')).toBe(false)
+      expect(isValidToolName('')).toBe(false)
+      expect(isValidToolName('GENERATE_IMAGE')).toBe(false)
+    })
+  })
+
+  describe('validateToolNameFormat', () => {
+    it('should accept valid formats', () => {
+      expect(validateToolNameFormat('generate_image')).toBe(true)
+      expect(validateToolNameFormat('tool123')).toBe(true)
+      expect(validateToolNameFormat('myTool')).toBe(true)
+    })
+
+    it('should reject invalid formats', () => {
+      expect(validateToolNameFormat('123tool')).toBe(false)
+      expect(validateToolNameFormat('tool-name')).toBe(false)
+      expect(validateToolNameFormat('tool.name')).toBe(false)
+      expect(validateToolNameFormat('')).toBe(false)
+      expect(validateToolNameFormat('tool;sql')).toBe(false)
+    })
+  })
+
+  describe('tool descriptions (ADR-003 compliance)', () => {
+    it('should follow ADR-003 template for all tools', () => {
+      const tools = getRegisteredTools()
+      for (const tool of tools) {
+        expect(tool.description).toContain('Use this when:')
+        expect(tool.description).toContain('Example:')
+      }
+    })
+
+    it('should include NOT for section where applicable', () => {
+      const tools = getRegisteredTools()
+      const generateImage = tools.find((t) => t.name === 'generate_image')
+      expect(generateImage?.description).toContain('NOT for:')
+      expect(generateImage?.description).toContain('generate_image_pro')
+    })
+  })
+
+  describe('tool inputSchema format', () => {
+    it('should have valid JSON Schema structure', () => {
+      const tools = getRegisteredTools()
+      for (const tool of tools) {
+        expect(tool.inputSchema.type).toBe('object')
+        // Properties may be in allOf for schemas with refine()
+        const hasProperties =
+          tool.inputSchema.properties !== undefined ||
+          (Array.isArray(tool.inputSchema.allOf) &&
+            tool.inputSchema.allOf.some((s: any) => s.properties))
+        expect(hasProperties).toBe(true)
+      }
+    })
+
+    it('should include required prompt for generate tools', () => {
+      const tools = getRegisteredTools()
+      const generateImage = tools.find((t) => t.name === 'generate_image')
+      expect(generateImage).toBeDefined()
+      // Check properties directly or within allOf
+      const props =
+        generateImage?.inputSchema.properties ||
+        (generateImage?.inputSchema.allOf as any)?.[0]?.properties
+      expect(props).toBeDefined()
+      expect(props).toHaveProperty('prompt')
+    })
+
+    it('should include required inputPath for convert tool', () => {
+      const tools = getRegisteredTools()
+      const convertImage = tools.find((t) => t.name === 'convert_image')
+      expect(convertImage).toBeDefined()
+      // Check properties directly or within allOf
+      const props =
+        convertImage?.inputSchema.properties ||
+        (convertImage?.inputSchema.allOf as any)?.[0]?.properties
+      expect(props).toBeDefined()
+      expect(props).toHaveProperty('inputPath')
+      expect(props).toHaveProperty('outputFormat')
+    })
+  })
+})

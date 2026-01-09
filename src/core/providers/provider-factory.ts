@@ -10,7 +10,7 @@ import type { Config } from 'src/shared/config'
 import type { Logger } from 'src/shared/logger'
 import { createLogger } from 'src/shared/logger'
 import type { Result } from 'src/shared/result-types'
-import { Err, GeminiAPIError, Ok } from 'src/shared/result-types'
+import { Err, GeminiAPIError } from 'src/shared/result-types'
 import { type RetryConfig, createGeminiClient, resetGeminiClient } from './gemini'
 import {
   type TextProvider,
@@ -111,7 +111,7 @@ export function createImageProvider(
   logger?: Logger,
   retryConfig?: RetryConfig
 ): Result<ImageProvider, GeminiAPIError | ProviderValidationError> {
-  const log = logger ?? createLogger({ component: 'ProviderFactory' })
+  const log = logger ?? createLogger()
 
   // Validate custom endpoint if provided
   if (config.geminiBaseUrl) {
@@ -148,7 +148,7 @@ export function createTextProvider(
   logger?: Logger,
   retryConfig?: RetryConfig
 ): Result<TextProvider, GeminiAPIError | ProviderValidationError> {
-  const log = logger ?? createLogger({ component: 'ProviderFactory' })
+  const log = logger ?? createLogger()
 
   // Validate custom endpoint if provided
   if (config.geminiBaseUrl) {

@@ -109,7 +109,7 @@ class GeminiTextImpl implements TextProvider {
         : {}),
     }) as unknown as GeminiAIInstance
 
-    this.logger = logger ?? createLogger({ component: 'GeminiText' })
+    this.logger = logger ?? createLogger()
     this.retryConfig = retryConfig ?? DEFAULT_RETRY_CONFIG
   }
 
@@ -171,7 +171,7 @@ class GeminiTextImpl implements TextProvider {
   private async callGeminiAPI(
     prompt: string,
     config: GenerationConfig,
-    correlationId: string
+    _correlationId: string
   ): Promise<string> {
     try {
       // Generate content with timeout

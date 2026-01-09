@@ -13,12 +13,13 @@ import type {
   GenerateImageParams,
   OutputFormat,
 } from 'src/types/mcp'
+import {
+  DEFAULT_VALIDATION_LIMITS,
+  SUPPORTED_IMAGE_EXTENSIONS,
+  SUPPORTED_MIME_TYPES,
+} from './types'
 
-// Constants for validation limits
-const PROMPT_MIN_LENGTH = 1
-const PROMPT_MAX_LENGTH = 4000
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024 // 10MB in bytes
-const SUPPORTED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp']
+// Constants for validation
 const SUPPORTED_ASPECT_RATIOS: readonly AspectRatio[] = [
   '1:1',
   '2:3',
@@ -41,9 +42,6 @@ const SUPPORTED_COMPRESSION_PRESETS: readonly CompressionPreset[] = [
   'maximum',
 ] as const
 
-const QUALITY_MIN = 1
-const QUALITY_MAX = 100
-
 /**
  * Converts bytes to MB with proper formatting
  */
@@ -55,13 +53,15 @@ function formatFileSize(bytes: number): string {
  * Validates prompt text for length constraints
  */
 export function validatePrompt(prompt: string): Result<string, InputValidationError> {
-  if (prompt.length < PROMPT_MIN_LENGTH || prompt.length > PROMPT_MAX_LENGTH) {
+  const { promptMinLength, promptMaxLength } = DEFAULT_VALIDATION_LIMITS
+
+  if (prompt.length < promptMinLength || prompt.length > promptMaxLength) {
     return Err(
       new InputValidationError(
-        `Prompt must be between ${PROMPT_MIN_LENGTH} and ${PROMPT_MAX_LENGTH} characters. Current length: ${prompt.length}`,
+        `Prompt validation failed: must be between ${promptMinLength} and ${promptMaxLength} characters. Current length: ${prompt.length}.`,
         prompt.length === 0
-          ? 'Please provide a descriptive prompt for image generation.'
-          : `Please shorten your prompt by ${prompt.length - PROMPT_MAX_LENGTH} characters.`
+          ? 'Provide a descriptive prompt for image generation.'
+          : `Shorten your prompt by ${prompt.length - promptMaxLength} characters.`
       )
     )
   }
@@ -85,7 +85,10 @@ export function validateBase64Image(
   }
 
   // Validate MIME type if provided
-  if (mimeType && !SUPPORTED_MIME_TYPES.includes(mimeType)) {
+  if (
+    mimeType &&
+    !SUPPORTED_MIME_TYPES.includes(mimeType as (typeof SUPPORTED_MIME_TYPES)[number])
+  ) {
     return Err(
       new InputValidationError(
         `Unsupported MIME type: ${mimeType}. Supported types: ${SUPPORTED_MIME_TYPES.join(', ')}`,
@@ -102,8 +105,8 @@ export function validateBase64Image(
   if (!base64Regex.test(cleanedData)) {
     return Err(
       new InputValidationError(
-        'Invalid base64 format',
-        'Please provide a valid base64 encoded image string'
+        'Base64 validation failed: invalid encoding format.',
+        'Provide a valid base64 encoded image string'
       )
     )
   }
@@ -113,9 +116,9 @@ export function validateBase64Image(
   try {
     buffer = Buffer.from(cleanedData, 'base64')
 
-    if (buffer.length > MAX_IMAGE_SIZE) {
+    if (buffer.length > DEFAULT_VALIDATION_LIMITS.maxImageSize) {
       const sizeInMB = formatFileSize(buffer.length)
-      const limitInMB = formatFileSize(MAX_IMAGE_SIZE)
+      const limitInMB = formatFileSize(DEFAULT_VALIDATION_LIMITS.maxImageSize)
       return Err(
         new InputValidationError(
           `Image size exceeds ${limitInMB}MB limit. Current size: ${sizeInMB}MB`,
@@ -123,7 +126,7 @@ export function validateBase64Image(
         )
       )
     }
-  } catch (error) {
+  } catch {
     return Err(
       new InputValidationError(
         'Failed to decode base64 image',
@@ -160,12 +163,11 @@ export function validateImagePath(
 
   // Check file extension
   const ext = extname(imagePath).toLowerCase()
-  const supportedExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp']
-  if (!supportedExtensions.includes(ext)) {
+  if (!SUPPORTED_IMAGE_EXTENSIONS.includes(ext as (typeof SUPPORTED_IMAGE_EXTENSIONS)[number])) {
     return Err(
       new InputValidationError(
-        `Unsupported image format: ${ext}. Supported formats: ${supportedExtensions.join(', ')}`,
-        `Please provide an image with one of these extensions: ${supportedExtensions.join(', ')}`
+        `Unsupported image format: ${ext}. Supported formats: ${SUPPORTED_IMAGE_EXTENSIONS.join(', ')}`,
+        `Please provide an image with one of these extensions: ${SUPPORTED_IMAGE_EXTENSIONS.join(', ')}`
       )
     )
   }
@@ -227,20 +229,22 @@ export function validateQuality(
     return Ok(undefined)
   }
 
+  const { qualityMin, qualityMax } = DEFAULT_VALIDATION_LIMITS
+
   if (typeof quality !== 'number' || !Number.isInteger(quality)) {
     return Err(
       new InputValidationError(
         'Quality must be an integer',
-        `Provide an integer value between ${QUALITY_MIN} and ${QUALITY_MAX}`
+        `Provide an integer value between ${qualityMin} and ${qualityMax}`
       )
     )
   }
 
-  if (quality < QUALITY_MIN || quality > QUALITY_MAX) {
+  if (quality < qualityMin || quality > qualityMax) {
     return Err(
       new InputValidationError(
-        `Quality must be between ${QUALITY_MIN} and ${QUALITY_MAX}. Provided: ${quality}`,
-        `Use a value between ${QUALITY_MIN} (maximum compression) and ${QUALITY_MAX} (best quality)`
+        `Quality must be between ${qualityMin} and ${qualityMax}. Provided: ${quality}`,
+        `Use a value between ${qualityMin} (maximum compression) and ${qualityMax} (best quality)`
       )
     )
   }

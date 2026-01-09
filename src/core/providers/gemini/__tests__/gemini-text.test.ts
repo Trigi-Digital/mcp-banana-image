@@ -378,7 +378,8 @@ describe('GeminiText', () => {
 
     it('should detect PNG mime type from base64 magic bytes', async () => {
       // PNG magic bytes in base64: iVBORw
-      const pngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+      const pngBase64 =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
       const result = await client.generateText('describe this PNG', {
         inputImage: pngBase64,

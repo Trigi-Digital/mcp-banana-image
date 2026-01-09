@@ -37,5 +37,5 @@ export { Logger, createLogger, sanitizeString, sanitizeMetadata, isSensitiveKey 
 export type { LogLevel, StructuredLogEntry } from './logger'
 
 // Security module
-export { SecurityManager, createSecurityManager } from './security'
+export { SecurityManager, createSecurityManager, sanitizePrompt } from './security'
 export type { SecurityConfig, PathValidationResult } from './security'

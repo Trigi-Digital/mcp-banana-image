@@ -133,7 +133,7 @@ class GeminiClientImpl implements ImageProvider {
     logger?: Logger,
     retryConfig?: RetryConfig
   ) {
-    this.logger = logger ?? createLogger({ component: 'GeminiClient' })
+    this.logger = logger ?? createLogger()
     this.retryConfig = retryConfig ?? DEFAULT_RETRY_CONFIG
   }
 

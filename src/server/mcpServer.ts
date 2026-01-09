@@ -16,6 +16,9 @@ import {
 // Types
 import type { GenerateImageParams, MCPServerConfig } from '../types/mcp'
 
+import type { FeatureFlags, PromptEnhancer } from 'src/core/prompt-enhancer'
+import { createPromptEnhancer } from 'src/core/prompt-enhancer'
+import { validateGenerateImageParams } from 'src/core/validation'
 // Business logic
 import { type FileManager, createFileManager } from '../business/fileManager'
 import {
@@ -23,13 +26,7 @@ import {
   type ImageProcessor,
   createImageProcessor,
 } from '../business/imageProcessor'
-import { validateGenerateImageParams } from '../business/inputValidator'
 import { type ResponseBuilder, createResponseBuilder } from '../business/responseBuilder'
-import {
-  type FeatureFlags,
-  type StructuredPromptGenerator,
-  createStructuredPromptGenerator,
-} from '../business/structuredPromptGenerator'
 
 // API clients
 import { type GeminiClient, createGeminiClient } from '../api/geminiClient'
@@ -38,8 +35,20 @@ import { type GeminiTextClient, createGeminiTextClient } from '../api/geminiText
 // Utilities
 import { getConfig } from 'src/shared/config'
 import { Logger } from 'src/shared/logger'
-import { type SecurityManager, createSecurityManager } from 'src/shared/security'
+import { type SecurityManager, createSecurityManager, sanitizePrompt } from 'src/shared/security'
 import { ErrorHandler } from './errorHandler'
+
+// Tool Registry
+import {
+  ToolNames,
+  getRegisteredTools,
+  getToolHandler,
+  registerToolHandler,
+  validateToolNameFormat,
+} from 'src/tools'
+
+// Deprecation handling
+import { checkDeprecations, mapDeprecatedParams } from 'src/tools/shared/deprecation-handler'
 
 /**
  * Default MCP server configuration
@@ -60,7 +69,7 @@ export class MCPServerImpl {
   private fileManager: FileManager
   private responseBuilder: ResponseBuilder
   private securityManager: SecurityManager
-  private structuredPromptGenerator: StructuredPromptGenerator | null = null
+  private promptEnhancer: PromptEnhancer | null = null
   private geminiTextClient: GeminiTextClient | null = null
   private geminiClient: GeminiClient | null = null
   private imageProcessor: ImageProcessor | null = null
@@ -85,109 +94,35 @@ export class MCPServerImpl {
   }
 
   /**
-   * Get list of registered tools
+   * Get list of registered tools from the tool registry
    */
-  public getToolsList() {
+  public getToolsList(): ListToolsResult {
     return {
-      tools: [
-        {
-          name: 'generate_image',
-          description: 'Generate image with specified prompt and optional parameters',
-          inputSchema: {
-            type: 'object' as const,
-            properties: {
-              prompt: {
-                type: 'string' as const,
-                description:
-                  'The prompt for image generation (English recommended for optimal structured prompt enhancement)',
-              },
-              fileName: {
-                type: 'string' as const,
-                description:
-                  'Optional file name for the generated image (if not specified, generates an auto-named file in IMAGE_OUTPUT_DIR)',
-              },
-              inputImagePath: {
-                type: 'string' as const,
-                description:
-                  'Optional absolute path to source image for image-to-image generation. Use when generating variations, style transfers, or similar images based on an existing image (must be an absolute path)',
-              },
-              blendImages: {
-                type: 'boolean' as const,
-                description:
-                  'Enable multi-image blending for combining multiple visual elements naturally. Use when prompt mentions multiple subjects or composite scenes',
-              },
-              maintainCharacterConsistency: {
-                type: 'boolean' as const,
-                description:
-                  'Maintain character appearance consistency. Enable when generating same character in different poses/scenes',
-              },
-              useWorldKnowledge: {
-                type: 'boolean' as const,
-                description:
-                  'Use real-world knowledge for accurate context. Enable for historical figures, landmarks, or factual scenarios',
-              },
-              useGoogleSearch: {
-                type: 'boolean' as const,
-                description:
-                  "Enable Google Search grounding to access real-time web information for factually accurate image generation. Use when prompt requires current or time-sensitive data that may have changed since the model's knowledge cutoff. Leave disabled for creative, fictional, historical, or timeless content.",
-              },
-              aspectRatio: {
-                type: 'string' as const,
-                description: 'Aspect ratio for the generated image',
-                enum: ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'],
-              },
-              imageSize: {
-                type: 'string' as const,
-                description:
-                  'Image resolution for high-quality output. Specify "2K" or "4K" when you need higher resolution images with better text rendering and fine details. Leave unspecified for standard quality.',
-                enum: ['2K', '4K'],
-              },
-              purpose: {
-                type: 'string' as const,
-                description:
-                  'Intended use for the image (e.g., cookbook cover, social media post, presentation slide). Helps tailor visual style, quality level, and details to match the purpose.',
-              },
-              outputFormat: {
-                type: 'string' as const,
-                description:
-                  'Output image format. PNG for lossless, JPEG for photos, WebP for web (good balance), AVIF for maximum compression',
-                enum: ['png', 'jpeg', 'webp', 'avif'],
-              },
-              compressionPreset: {
-                type: 'string' as const,
-                description:
-                  'Compression preset: lossless (no quality loss), high (minimal loss), balanced (good quality/size ratio), maximum (smallest file)',
-                enum: ['lossless', 'high', 'balanced', 'maximum'],
-              },
-              quality: {
-                type: 'number' as const,
-                description:
-                  'Custom quality value 1-100. Overrides compressionPreset. Only applies to jpeg, webp, avif formats',
-                minimum: 1,
-                maximum: 100,
-              },
-              stripMetadata: {
-                type: 'boolean' as const,
-                description:
-                  'Remove EXIF and other metadata from output image for smaller file size and privacy (default: true)',
-              },
-            },
-            required: ['prompt'],
-          },
-        },
-      ],
+      tools: getRegisteredTools(),
     }
   }
 
   /**
-   * Tool execution
+   * Tool execution via registry lookup
+   * Validates tool name format for security before handler lookup
    */
-  public async callTool(name: string, args: unknown) {
+  public async callTool(name: string, args: unknown): Promise<CallToolResult> {
     try {
-      if (name === 'generate_image') {
-        return await this.handleGenerateImage(args as GenerateImageParams)
+      // Security: Validate tool name format (alphanumeric + underscore only)
+      if (!validateToolNameFormat(name)) {
+        this.logger.warn('mcp-server', 'Invalid tool name format rejected', { name })
+        return ErrorHandler.handleError(new Error(`Invalid tool name format: ${name}`))
       }
-      throw new Error(`Unknown tool: ${name}`)
+
+      // Get handler from registry
+      const handler = getToolHandler(name)
+      if (!handler) {
+        this.logger.warn('mcp-server', 'Unknown tool requested', { name })
+        return ErrorHandler.handleError(new Error(`Unknown tool: ${name}`))
+      }
+
+      // Execute handler with args
+      return await handler(args as Record<string, unknown>)
     } catch (error) {
       this.logger.error('mcp-server', 'Tool execution failed', error as Error)
       return ErrorHandler.handleError(error as Error)
@@ -198,7 +133,7 @@ export class MCPServerImpl {
    * Initialize Gemini clients lazily
    */
   private async initializeClients(): Promise<void> {
-    if (this.structuredPromptGenerator && this.geminiClient) return
+    if (this.promptEnhancer && this.geminiClient) return
 
     const configResult = getConfig()
     if (!configResult.success) {
@@ -214,9 +149,9 @@ export class MCPServerImpl {
       this.geminiTextClient = textClientResult.data
     }
 
-    // Initialize Structured Prompt Generator
-    if (!this.structuredPromptGenerator) {
-      this.structuredPromptGenerator = createStructuredPromptGenerator(this.geminiTextClient)
+    // Initialize Prompt Enhancer
+    if (!this.promptEnhancer) {
+      this.promptEnhancer = createPromptEnhancer(this.geminiTextClient)
     }
 
     // Initialize Gemini Client for image generation
@@ -271,14 +206,26 @@ export class MCPServerImpl {
    */
   private async handleGenerateImage(rawParams: GenerateImageParams) {
     const result = await ErrorHandler.wrapWithResultType(async () => {
+      // Check for deprecated parameters (AC6: logs aggregated warning)
+      checkDeprecations('generate_image', rawParams as unknown as Record<string, unknown>)
+
+      // Map deprecated parameters to new names for backward compatibility
+      const mappedParams = mapDeprecatedParams('generate_image', { ...rawParams } as Record<
+        string,
+        unknown
+      >)
+
       // Normalize parameter aliases (e.g., format -> outputFormat)
-      const params = this.normalizeParams(rawParams as unknown as Record<string, unknown>)
+      const params = this.normalizeParams(mappedParams)
 
       // Validate input
       const validationResult = validateGenerateImageParams(params)
       if (!validationResult.success) {
         throw validationResult.error
       }
+
+      // Sanitize prompt for security (remove injection patterns)
+      const sanitizedPrompt = sanitizePrompt(params.prompt)
 
       // Get configuration
       const configResult = getConfig()
@@ -296,9 +243,9 @@ export class MCPServerImpl {
         inputImageData = imageBuffer.toString('base64')
       }
 
-      // Generate structured prompt using Gemini 2.0 Flash (unless skipped)
-      let structuredPrompt = params.prompt
-      if (!configResult.data.skipPromptEnhancement && this.structuredPromptGenerator) {
+      // Generate enhanced prompt using PromptEnhancer (unless skipped)
+      let structuredPrompt = sanitizedPrompt
+      if (!configResult.data.skipPromptEnhancement && this.promptEnhancer) {
         const features: FeatureFlags = {}
         if (params.maintainCharacterConsistency !== undefined) {
           features.maintainCharacterConsistency = params.maintainCharacterConsistency
@@ -313,20 +260,23 @@ export class MCPServerImpl {
           features.useGoogleSearch = params.useGoogleSearch
         }
 
-        const promptResult = await this.structuredPromptGenerator.generateStructuredPrompt(
-          params.prompt,
+        const promptResult = await this.promptEnhancer.enhance(sanitizedPrompt, {
           features,
-          inputImageData, // Pass image data for context-aware prompt generation
-          params.purpose // Pass intended use for purpose-aware prompt generation
-        )
+          ...(inputImageData !== undefined && { inputImageData }),
+          ...(params.purpose !== undefined && { purpose: params.purpose }),
+        })
 
         if (promptResult.success) {
-          structuredPrompt = promptResult.data.structuredPrompt
+          structuredPrompt = promptResult.data.enhancedPrompt
 
-          this.logger.info('mcp-server', 'Structured prompt generated', {
-            originalLength: params.prompt.length,
-            structuredLength: structuredPrompt.length,
+          this.logger.info('mcp-server', 'Prompt enhanced', {
+            originalLength: sanitizedPrompt.length,
+            enhancedLength: structuredPrompt.length,
             selectedPractices: promptResult.data.selectedPractices,
+            ...(promptResult.data.detectedPlatform && {
+              detectedPlatform: promptResult.data.detectedPlatform,
+              suggestedAspectRatio: promptResult.data.suggestedAspectRatio,
+            }),
           })
         } else {
           this.logger.warn('mcp-server', 'Using original prompt', {
@@ -458,10 +408,33 @@ export class MCPServerImpl {
       }
     )
 
-    // Setup tool handlers
+    // Register tool handlers to the tool registry
+    this.registerToolHandlers()
+
+    // Setup MCP protocol handlers
     this.setupHandlers()
 
     return this.server
+  }
+
+  /**
+   * Register tool handlers to the tool registry
+   * This connects the server's internal handlers with the registry
+   */
+  private registerToolHandlers(): void {
+    // Register generate_image handler
+    registerToolHandler(ToolNames.GENERATE_IMAGE, async (args) => {
+      return this.handleGenerateImage(args as GenerateImageParams)
+    })
+
+    // Register generate_image_pro handler (same as generate_image for now)
+    registerToolHandler(ToolNames.GENERATE_IMAGE_PRO, async (args) => {
+      return this.handleGenerateImage(args as GenerateImageParams)
+    })
+
+    this.logger.info('mcp-server', 'Tool handlers registered', {
+      tools: [ToolNames.GENERATE_IMAGE, ToolNames.GENERATE_IMAGE_PRO],
+    })
   }
 
   /**

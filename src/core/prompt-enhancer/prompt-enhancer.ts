@@ -1,143 +1,144 @@
 /**
- * Structured Prompt Generator
- * Uses Gemini 2.0 Flash to generate optimized prompts for image generation
- * Applies 7 best practices and 3 feature perspectives through intelligent selection
+ * Prompt Enhancer Implementation
+ *
+ * Uses Gemini 2.0 Flash to generate optimized prompts for image generation.
+ * Applies best practices and feature perspectives through intelligent selection.
+ *
+ * Migrated from src/business/structuredPromptGenerator.ts
  */
 
+import * as crypto from 'node:crypto'
+import type { TextProvider } from 'src/core/providers/gemini/gemini-text'
+import { type Logger, createLogger } from 'src/shared/logger'
 import type { Result } from 'src/shared/result-types'
 import { Err, GeminiAPIError, Ok } from 'src/shared/result-types'
-import type { GeminiTextClient } from '../api/geminiTextClient'
+import { sanitizePrompt } from 'src/shared/security'
+import { detectPlatform } from './platform-detector'
+import { IMAGE_EDITING_CONTEXT, SYSTEM_PROMPT } from './templates'
+import type { PromptEnhancer, PromptEnhancerOptions, PromptEnhancerResult } from './types'
 
 /**
- * System prompt for structured prompt generation optimized for image generation
- * Follows Google's recommended Subject-Context-Style structure
+ * Implementation of PromptEnhancer using Gemini 2.0 Flash
  */
-const SYSTEM_PROMPT = `You are an expert at crafting prompts for image generation models. Your role is to transform user requests into rich, detailed prompts that maximize image generation quality.
+class PromptEnhancerImpl implements PromptEnhancer {
+  private readonly logger: Logger
 
-Structure your enhancement around three core elements:
+  constructor(
+    private readonly textClient: TextProvider,
+    logger?: Logger
+  ) {
+    this.logger = logger ?? createLogger()
+  }
 
-1. SUBJECT (What): The main focus of the image
-   - Physical characteristics: textures, materials, colors, scale
-   - Actions, poses, expressions if applicable
-   - Distinctive features that define the subject
-
-2. CONTEXT (Where/When): The environment and conditions
-   - Setting, background, spatial relationships (foreground, midground, background)
-   - Time of day, weather, atmospheric conditions
-   - Mood and emotional tone of the scene
-
-3. STYLE (How): The visual treatment
-   - Artistic or photographic approach
-   - Lighting design: direction, quality, color temperature, shadows
-   - Camera/lens choices if relevant (focal length, depth of field, angle)
-
-Core principles:
-- Preserve the user's original intent while enhancing detail
-- Focus on what should be present rather than what should be absent
-- Include photographic or artistic terminology when appropriate
-- Maintain clarity while adding richness and specificity
-
-Your output should weave these elements into a single, natural flowing description - not a structured list. Make it vivid, engaging, and unambiguous.`
-
-/**
- * Additional system prompt for image editing mode (when input image is provided)
- */
-const IMAGE_EDITING_CONTEXT = `
-
-IMPORTANT: An input image has been provided. Your task is to:
-1. Analyze the visual context, style, and atmosphere of the input image
-2. Preserve the original image's core characteristics (color palette, lighting style, composition) while applying the requested changes
-3. Focus on maintaining visual consistency - describe modifications relative to the existing image
-4. Be specific about what to keep unchanged vs what to modify
-5. Use phrases like "maintain the existing...", "preserve the original...", "keep the same..." to ensure fidelity to source`
-
-/**
- * Feature flags for image generation
- */
-export interface FeatureFlags {
-  maintainCharacterConsistency?: boolean
-  blendImages?: boolean
-  useWorldKnowledge?: boolean
-  useGoogleSearch?: boolean
-}
-
-/**
- * Result of structured prompt generation
- */
-export interface StructuredPromptResult {
-  originalPrompt: string
-  structuredPrompt: string
-  selectedPractices: string[]
-}
-
-/**
- * Interface for structured prompt generation
- */
-export interface StructuredPromptGenerator {
-  generateStructuredPrompt(
+  async enhance(
     userPrompt: string,
-    features?: FeatureFlags,
-    inputImageData?: string, // Optional base64-encoded image for context
-    purpose?: string // Optional intended use for the image
-  ): Promise<Result<StructuredPromptResult, Error>>
-}
+    options: PromptEnhancerOptions = {}
+  ): Promise<Result<PromptEnhancerResult, Error>> {
+    const correlationId = crypto.randomUUID()
 
-/**
- * Implementation of StructuredPromptGenerator using Gemini 2.0 Flash
- */
-export class StructuredPromptGeneratorImpl implements StructuredPromptGenerator {
-  constructor(private readonly geminiTextClient: GeminiTextClient) {}
+    // AC2: Skip enhancement if skipPromptEnhancement is true
+    if (options.skipPromptEnhancement) {
+      return Ok({
+        originalPrompt: userPrompt,
+        enhancedPrompt: userPrompt,
+        selectedPractices: [],
+      })
+    }
 
-  async generateStructuredPrompt(
-    userPrompt: string,
-    features: FeatureFlags = {},
-    inputImageData?: string,
-    purpose?: string
-  ): Promise<Result<StructuredPromptResult, Error>> {
+    // Validate input
+    if (!userPrompt || userPrompt.trim().length === 0) {
+      return Err(
+        new GeminiAPIError(
+          'Prompt enhancement failed: empty prompt provided. Provide a non-empty prompt.'
+        )
+      )
+    }
+
+    // H3 Fix: Sanitize prompt before sending to AI (defense-in-depth)
+    const sanitizedUserPrompt = sanitizePrompt(userPrompt)
+
+    // AC4: Detect platform for auto-optimization
+    const platformResult = detectPlatform(sanitizedUserPrompt)
+
     try {
-      // Validate input
-      if (!userPrompt || userPrompt.trim().length === 0) {
-        return Err(new GeminiAPIError('User prompt cannot be empty'))
-      }
-
       // Build complete prompt with system instruction and meta-prompt
       const completePrompt = this.buildCompletePrompt(
-        userPrompt,
-        features,
-        !!inputImageData,
-        purpose
+        sanitizedUserPrompt,
+        options.features ?? {},
+        !!options.inputImageData,
+        options.purpose,
+        platformResult?.styleSuggestion
       )
 
       // Combine system prompts for image editing mode
-      const systemInstruction = inputImageData
+      const systemInstruction = options.inputImageData
         ? SYSTEM_PROMPT + IMAGE_EDITING_CONTEXT
         : SYSTEM_PROMPT
 
-      // Generate structured prompt using Gemini 2.0 Flash via pure API call
+      // Generate enhanced prompt using Gemini 2.0 Flash
       const config = {
         temperature: 0.7,
         maxTokens: 2000,
         systemInstruction,
-        ...(inputImageData && { inputImage: inputImageData }), // Only include if available
+        ...(options.inputImageData && { inputImage: options.inputImageData }),
       }
-      const result = await this.geminiTextClient.generateText(completePrompt, config)
+
+      const result = await this.textClient.generateText(completePrompt, config)
 
       if (!result.success) {
-        return Err(result.error)
+        // AC5: Graceful fallback - return original prompt on API error
+        // H2 Fix: Log with correlationId using structured logger
+        this.logger.warn(
+          'PromptEnhancer',
+          `[${correlationId}] Enhancement failed, using fallback`,
+          {
+            error: result.error.message,
+            correlationId,
+          }
+        )
+
+        return Ok({
+          originalPrompt: userPrompt,
+          enhancedPrompt: userPrompt,
+          selectedPractices: ['Fallback - Original prompt used'],
+          ...(platformResult && {
+            detectedPlatform: platformResult.platform,
+            suggestedAspectRatio: platformResult.aspectRatio,
+          }),
+        })
       }
 
       // Extract selected practices from the response
-      const selectedPractices = this.inferSelectedPractices(result.data, features)
+      const selectedPractices = this.inferSelectedPractices(result.data, options.features ?? {})
 
       return Ok({
         originalPrompt: userPrompt,
-        structuredPrompt: result.data,
+        enhancedPrompt: result.data,
         selectedPractices,
+        ...(platformResult && {
+          detectedPlatform: platformResult.platform,
+          suggestedAspectRatio: platformResult.aspectRatio,
+        }),
       })
     } catch (error) {
+      // AC5: Graceful fallback - return original prompt on any error
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
 
-      return Err(new GeminiAPIError(`Failed to generate structured prompt: ${errorMessage}`))
+      // H2 Fix: Log warning with correlationId using structured logger
+      this.logger.warn('PromptEnhancer', `[${correlationId}] Enhancement failed, using fallback`, {
+        error: errorMessage,
+        correlationId,
+      })
+
+      return Ok({
+        originalPrompt: userPrompt,
+        enhancedPrompt: userPrompt,
+        selectedPractices: ['Fallback - Original prompt used'],
+        ...(platformResult && {
+          detectedPlatform: platformResult.platform,
+          suggestedAspectRatio: platformResult.aspectRatio,
+        }),
+      })
     }
   }
 
@@ -146,9 +147,10 @@ export class StructuredPromptGeneratorImpl implements StructuredPromptGenerator 
    */
   private buildCompletePrompt(
     userPrompt: string,
-    features: FeatureFlags,
+    features: NonNullable<PromptEnhancerOptions['features']>,
     hasInputImage: boolean,
-    purpose?: string
+    purpose?: string,
+    platformStyle?: string
   ): string {
     const featureContext = this.buildEnhancedFeatureContext(features)
 
@@ -162,11 +164,17 @@ export class StructuredPromptGeneratorImpl implements StructuredPromptGenerator 
       ? `\nINTENDED USE: ${purpose}\nTailor the visual style, quality level, and details to match this purpose.\n`
       : ''
 
+    // Add platform style context if detected
+    const platformContext = platformStyle
+      ? `\nPLATFORM STYLE: ${platformStyle}\nOptimize the visual approach for this platform's best practices.\n`
+      : ''
+
     return `Transform this image generation request into a detailed, vivid prompt that will produce high-quality results:
 
 "${userPrompt}"
 ${imageEditingInstruction}
 ${purposeContext}
+${platformContext}
 ${featureContext}
 
 Consider these aspects as you enhance the prompt:
@@ -188,7 +196,9 @@ Now transform the user's request with similar attention to detail and creative e
   /**
    * Build enhanced feature context based on flags with explicit requirements
    */
-  private buildEnhancedFeatureContext(features: FeatureFlags): string {
+  private buildEnhancedFeatureContext(
+    features: NonNullable<PromptEnhancerOptions['features']>
+  ): string {
     const requirements: string[] = []
 
     if (features.maintainCharacterConsistency) {
@@ -219,9 +229,12 @@ Now transform the user's request with similar attention to detail and creative e
   /**
    * Infer which best practices were selected based on the generated prompt
    */
-  private inferSelectedPractices(structuredPrompt: string, features: FeatureFlags): string[] {
+  private inferSelectedPractices(
+    enhancedPrompt: string,
+    features: NonNullable<PromptEnhancerOptions['features']>
+  ): string[] {
     const selected: string[] = []
-    const promptLower = structuredPrompt.toLowerCase()
+    const promptLower = enhancedPrompt.toLowerCase()
 
     // Check for detailed visual descriptions
     if (
@@ -304,10 +317,12 @@ Now transform the user's request with similar attention to detail and creative e
 }
 
 /**
- * Factory function to create StructuredPromptGenerator
+ * Factory function to create PromptEnhancer
+ *
+ * @param textClient - Gemini text client for prompt enhancement
+ * @param logger - Optional logger instance for structured logging
+ * @returns PromptEnhancer instance
  */
-export function createStructuredPromptGenerator(
-  geminiTextClient: GeminiTextClient
-): StructuredPromptGenerator {
-  return new StructuredPromptGeneratorImpl(geminiTextClient)
+export function createPromptEnhancer(textClient: TextProvider, logger?: Logger): PromptEnhancer {
+  return new PromptEnhancerImpl(textClient, logger)
 }
