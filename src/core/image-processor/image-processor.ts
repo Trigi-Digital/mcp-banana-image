@@ -1,0 +1,383 @@
+/**
+ * Image Processor Module - Implementation
+ *
+ * Sharp-based image processor for format conversion and compression.
+ * Part of Layer 1 (Core) - depends only on shared/ layer.
+ *
+ * CRITICAL: All Sharp instances MUST be destroyed in finally blocks
+ * to prevent memory leaks.
+ */
+
+import sharp from 'sharp'
+import { BaseError, Err, Ok, type Result } from 'src/shared/result-types'
+import type {
+  CompressionPreset,
+  ImageProcessor,
+  ImageProcessorConfig,
+  ProcessErrorCode,
+  ProcessOptions,
+  ProcessResult,
+  ProcessedImageMetadata,
+} from './types'
+import { COMPRESSION_PRESETS, OUTPUT_FORMATS } from './types'
+
+/**
+ * ProcessError - Error class for image processing failures
+ * Extends BaseError with required properties
+ */
+export class ProcessError extends BaseError {
+  readonly code: ProcessErrorCode
+
+  constructor(
+    message: string,
+    code: ProcessErrorCode,
+    public readonly suggestion: string,
+    context?: Record<string, unknown>,
+    retryable = false
+  ) {
+    super(message, context, retryable)
+    this.code = code
+    this.name = 'ProcessError'
+  }
+}
+
+/**
+ * Compression settings for each format and preset
+ */
+const PRESET_SETTINGS: Record<
+  CompressionPreset,
+  {
+    jpeg: { quality: number; mozjpeg: boolean }
+    png: { compressionLevel: number; palette?: boolean }
+    webp: { quality?: number; lossless?: boolean }
+    avif: { quality: number }
+  }
+> = {
+  lossless: {
+    jpeg: { quality: 100, mozjpeg: true }, // Note: JPEG doesn't support true lossless
+    png: { compressionLevel: 9, palette: false },
+    webp: { lossless: true },
+    avif: { quality: 100 },
+  },
+  high: {
+    jpeg: { quality: 90, mozjpeg: true },
+    png: { compressionLevel: 6 },
+    webp: { quality: 90 },
+    avif: { quality: 85 },
+  },
+  balanced: {
+    jpeg: { quality: 75, mozjpeg: true },
+    png: { compressionLevel: 9 },
+    webp: { quality: 75 },
+    avif: { quality: 65 },
+  },
+  maximum: {
+    jpeg: { quality: 50, mozjpeg: true },
+    png: { compressionLevel: 9, palette: true },
+    webp: { quality: 50 },
+    avif: { quality: 40 },
+  },
+}
+
+/**
+ * Default configuration values
+ */
+const DEFAULT_CONFIG: Required<ImageProcessorConfig> = {
+  timeout: 30000,
+}
+
+/**
+ * ImageProcessor Implementation
+ * Uses factory pattern for instantiation
+ */
+class ImageProcessorImpl implements ImageProcessor {
+  private readonly config: Required<ImageProcessorConfig>
+
+  constructor(config?: ImageProcessorConfig) {
+    this.config = {
+      ...DEFAULT_CONFIG,
+      ...config,
+    }
+    // Note: timeout config is reserved for future use (not yet implemented)
+  }
+
+  /**
+   * Convert image to target format with optional compression
+   *
+   * @param input - Source image buffer
+   * @param options - Processing options
+   * @returns Result containing ProcessResult or ProcessError
+   */
+  async convert(
+    input: Buffer,
+    options: ProcessOptions
+  ): Promise<Result<ProcessResult, ProcessError>> {
+    // Validate options first
+    const validationResult = this.validateOptions(options)
+    if (!validationResult.success) {
+      return validationResult
+    }
+
+    // Validate input buffer before creating Sharp instance
+    if (!input || input.length === 0) {
+      return Err(
+        new ProcessError(
+          'Image processing failed: input buffer is empty. Provide a valid image buffer.',
+          'CORRUPT_IMAGE',
+          'Provide a valid, non-empty image buffer'
+        )
+      )
+    }
+
+    // CRITICAL: Sharp instance must be destroyed in finally block
+    const image = sharp(input)
+
+    try {
+      // First, validate the input image by trying to get metadata
+      const inputMetadata = await this.getImageMetadata(image)
+      if (!inputMetadata.success) {
+        return inputMetadata
+      }
+
+      // Apply format conversion with compression settings
+      const processedImage = this.applyFormatConversion(image, options)
+
+      // Handle metadata stripping (default: true)
+      const stripMetadata = options.stripMetadata !== false
+      if (!stripMetadata) {
+        processedImage.withMetadata()
+      }
+
+      // Get output buffer
+      const buffer = await processedImage.toBuffer()
+
+      // Prepare result
+      const result: ProcessResult = {
+        buffer,
+        format: options.outputFormat,
+        size: buffer.length,
+      }
+
+      // Include metadata if not stripped
+      if (!stripMetadata) {
+        result.metadata = inputMetadata.data
+      }
+
+      return Ok(result)
+    } catch (error) {
+      // Handle Sharp-specific errors
+      return this.handleSharpError(error)
+    } finally {
+      // CRITICAL: Always destroy Sharp instance to prevent memory leaks
+      image.destroy()
+    }
+  }
+
+  /**
+   * Validate processing options
+   */
+  private validateOptions(options: ProcessOptions): Result<void, ProcessError> {
+    // Validate output format
+    if (!OUTPUT_FORMATS.includes(options.outputFormat)) {
+      return Err(
+        new ProcessError(
+          `Image processing failed: unsupported output format '${options.outputFormat}'. ` +
+            `Use one of: ${OUTPUT_FORMATS.join(', ')}.`,
+          'UNSUPPORTED_FORMAT',
+          `Use one of the supported formats: ${OUTPUT_FORMATS.join(', ')}`
+        )
+      )
+    }
+
+    // Validate compression preset if provided
+    if (options.compressionPreset !== undefined) {
+      if (!COMPRESSION_PRESETS.includes(options.compressionPreset)) {
+        return Err(
+          new ProcessError(
+            `Image processing failed: invalid compression preset '${options.compressionPreset}'. ` +
+              `Use one of: ${COMPRESSION_PRESETS.join(', ')}.`,
+            'INVALID_OPTIONS',
+            `Use one of the supported presets: ${COMPRESSION_PRESETS.join(', ')}`
+          )
+        )
+      }
+
+      // JPEG doesn't support true lossless
+      if (options.compressionPreset === 'lossless' && options.outputFormat === 'jpeg') {
+        return Err(
+          new ProcessError(
+            'Image processing failed: JPEG format does not support lossless compression. ' +
+              'Use WebP or PNG for lossless compression.',
+            'INVALID_OPTIONS',
+            'Use WebP or PNG format for lossless compression, or use a different preset for JPEG'
+          )
+        )
+      }
+    }
+
+    // Validate quality if provided
+    if (options.quality !== undefined) {
+      if (typeof options.quality !== 'number' || options.quality < 1 || options.quality > 100) {
+        return Err(
+          new ProcessError(
+            `Image processing failed: quality must be a number between 1 and 100. Received: ${options.quality}.`,
+            'INVALID_OPTIONS',
+            'Provide a quality value between 1 (lowest) and 100 (highest)'
+          )
+        )
+      }
+    }
+
+    return Ok(undefined)
+  }
+
+  /**
+   * Get and validate image metadata
+   */
+  private async getImageMetadata(
+    image: sharp.Sharp
+  ): Promise<Result<ProcessedImageMetadata, ProcessError>> {
+    try {
+      const metadata = await image.metadata()
+
+      // Check if image is valid
+      if (!metadata.width || !metadata.height) {
+        return Err(
+          new ProcessError(
+            'Image processing failed: unable to read image dimensions. ' +
+              'The image file may be corrupted or in an unsupported format.',
+            'CORRUPT_IMAGE',
+            'Verify the image file is not corrupted and is in a supported format (PNG, JPEG, WebP, AVIF)'
+          )
+        )
+      }
+
+      const result: ProcessedImageMetadata = {
+        width: metadata.width,
+        height: metadata.height,
+        format: metadata.format,
+        space: metadata.space,
+        channels: metadata.channels,
+        depth: metadata.depth,
+        density: metadata.density,
+        chromaSubsampling: metadata.chromaSubsampling,
+        isProgressive: metadata.isProgressive,
+        hasProfile: metadata.hasProfile,
+        hasAlpha: metadata.hasAlpha,
+      }
+
+      return Ok(result)
+    } catch {
+      return Err(
+        new ProcessError(
+          'Image processing failed: unable to read image metadata. ' +
+            'The image file may be corrupted or unreadable.',
+          'CORRUPT_IMAGE',
+          'Verify the image file is not corrupted and is in a supported format'
+        )
+      )
+    }
+  }
+
+  /**
+   * Apply format conversion with compression settings
+   */
+  private applyFormatConversion(image: sharp.Sharp, options: ProcessOptions): sharp.Sharp {
+    const { outputFormat, compressionPreset, quality } = options
+
+    // Get preset settings or use defaults
+    const presetKey = compressionPreset ?? 'balanced'
+    const presetSettings = PRESET_SETTINGS[presetKey]
+
+    switch (outputFormat) {
+      case 'jpeg': {
+        const jpegSettings = { ...presetSettings.jpeg }
+        if (quality !== undefined) {
+          jpegSettings.quality = quality
+        }
+        return image.jpeg(jpegSettings)
+      }
+
+      case 'png': {
+        const pngSettings = { ...presetSettings.png }
+        // PNG uses compressionLevel, not quality
+        // Map quality to compressionLevel if provided (inverse relationship)
+        if (quality !== undefined) {
+          // Quality 100 = compressionLevel 0 (no compression, fast)
+          // Quality 1 = compressionLevel 9 (max compression, slow)
+          pngSettings.compressionLevel = Math.round(9 - (quality / 100) * 9)
+        }
+        return image.png(pngSettings)
+      }
+
+      case 'webp': {
+        if (quality !== undefined) {
+          // Custom quality provided - use lossy mode with quality
+          return image.webp({ quality })
+        }
+        // Use preset settings
+        return image.webp(presetSettings.webp)
+      }
+
+      case 'avif': {
+        const avifSettings = { ...presetSettings.avif }
+        if (quality !== undefined) {
+          avifSettings.quality = quality
+        }
+        return image.avif(avifSettings)
+      }
+
+      default: {
+        // This should never happen due to validation, but TypeScript needs it
+        const _exhaustiveCheck: never = outputFormat
+        return _exhaustiveCheck
+      }
+    }
+  }
+
+  /**
+   * Handle Sharp-specific errors and convert to ProcessError
+   */
+  private handleSharpError(error: unknown): Result<never, ProcessError> {
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    const lowerMessage = errorMessage.toLowerCase()
+
+    // Detect corrupt image errors
+    if (
+      lowerMessage.includes('corrupt') ||
+      lowerMessage.includes('invalid') ||
+      lowerMessage.includes('unsupported') ||
+      lowerMessage.includes('vips') ||
+      lowerMessage.includes('unable to decode')
+    ) {
+      return Err(
+        new ProcessError(
+          `Image processing failed: ${errorMessage}. Verify the image file is not corrupted.`,
+          'CORRUPT_IMAGE',
+          'Verify the image file is not corrupted and is in a supported format (PNG, JPEG, WebP, AVIF)'
+        )
+      )
+    }
+
+    // Generic processing failure
+    return Err(
+      new ProcessError(
+        `Image processing failed: ${errorMessage}.`,
+        'PROCESSING_FAILED',
+        'Check the input image and processing options, then retry',
+        { originalError: errorMessage },
+        true // retryable
+      )
+    )
+  }
+}
+
+/**
+ * Factory function to create ImageProcessor instance
+ *
+ * @param config - Optional configuration
+ * @returns ImageProcessor instance
+ */
+export function createImageProcessor(config?: ImageProcessorConfig): ImageProcessor {
+  return new ImageProcessorImpl(config)
+}
