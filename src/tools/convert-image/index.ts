@@ -2,11 +2,13 @@
  * Convert Image Tool
  *
  * This module contains the tool definition exports for convert_image.
- * The tool is currently a stub returning "not implemented" response.
- * Full implementation coming in Story 3.2.
+ * Implements format conversion without AI processing using Sharp-based ImageProcessor.
  *
  * @module tools/convert-image
  */
+
+// Export handler and dependencies
+export { handleConvertImage, createDefaultDeps, type ConvertImageDeps } from './handler'
 
 // Export schema and types for use by other modules
 export { convertImageSchema, type ConvertImageInput, type ConvertImageRawInput } from './schema'

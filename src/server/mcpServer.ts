@@ -38,6 +38,7 @@ import {
   validateToolNameFormat,
 } from 'src/tools'
 
+import { handleConvertImage } from 'src/tools/convert-image'
 import { handleEditImage } from 'src/tools/edit-image'
 // Import handler from generate-image tool module
 import { handleGenerateImage } from 'src/tools/generate-image'
@@ -202,8 +203,22 @@ export class MCPServerImpl {
       return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
     })
 
+    // Register convert_image handler using the handler module
+    registerToolHandler(ToolNames.CONVERT_IMAGE, async (args) => {
+      const result = await handleConvertImage(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
     this.logger.info('mcp-server', 'Tool handlers registered', {
-      tools: [ToolNames.GENERATE_IMAGE, ToolNames.GENERATE_IMAGE_PRO, ToolNames.EDIT_IMAGE],
+      tools: [
+        ToolNames.GENERATE_IMAGE,
+        ToolNames.GENERATE_IMAGE_PRO,
+        ToolNames.EDIT_IMAGE,
+        ToolNames.CONVERT_IMAGE,
+      ],
     })
   }
 

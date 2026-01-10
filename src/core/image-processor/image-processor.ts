@@ -80,27 +80,10 @@ const PRESET_SETTINGS: Record<
 }
 
 /**
- * Default configuration values
- */
-const DEFAULT_CONFIG: Required<ImageProcessorConfig> = {
-  timeout: 30000,
-}
-
-/**
  * ImageProcessor Implementation
  * Uses factory pattern for instantiation
  */
 class ImageProcessorImpl implements ImageProcessor {
-  private readonly config: Required<ImageProcessorConfig>
-
-  constructor(config?: ImageProcessorConfig) {
-    this.config = {
-      ...DEFAULT_CONFIG,
-      ...config,
-    }
-    // Note: timeout config is reserved for future use (not yet implemented)
-  }
-
   /**
    * Convert image to target format with optional compression
    *
@@ -375,9 +358,9 @@ class ImageProcessorImpl implements ImageProcessor {
 /**
  * Factory function to create ImageProcessor instance
  *
- * @param config - Optional configuration
+ * @param _config - Optional configuration (reserved for future use)
  * @returns ImageProcessor instance
  */
-export function createImageProcessor(config?: ImageProcessorConfig): ImageProcessor {
-  return new ImageProcessorImpl(config)
+export function createImageProcessor(_config?: ImageProcessorConfig): ImageProcessor {
+  return new ImageProcessorImpl()
 }

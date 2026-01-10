@@ -7,7 +7,7 @@
  * @module tools
  */
 
-import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js'
+import type { Tool } from '@modelcontextprotocol/sdk/types.js'
 import { type ToolDescriptionConfig, buildToolDescription } from './shared/description-builder'
 import { zodToMcpInputSchema } from './shared/schema-utils'
 import {
@@ -90,32 +90,6 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
 }
 
 /**
- * Creates a "not implemented" stub handler for tools that are planned but not yet available.
- * Used for edit_image (Story 2.2) and convert_image (Story 3.2).
- *
- * @param toolName - The tool name for the error message
- * @param comingIn - Description of when the tool will be available
- * @returns A handler that returns a structured "not implemented" error
- */
-const notImplementedHandler = (toolName: string, comingIn: string): ToolHandler => {
-  return async (): Promise<CallToolResult> => ({
-    content: [
-      {
-        type: 'text',
-        text: JSON.stringify({
-          error: 'NotImplementedError',
-          message: `Tool ${toolName} is not yet implemented. ${comingIn}`,
-          code: 'NOT_IMPLEMENTED',
-          suggestion: 'This feature is coming in a future release. Use generate_image for now.',
-          retryable: false,
-        }),
-      },
-    ],
-    isError: true,
-  })
-}
-
-/**
  * Placeholder handler for generate_image.
  * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
  * The placeholder exists to satisfy the registry type requirements.
@@ -186,13 +160,27 @@ const editImageHandler: ToolHandler = async () => {
 }
 
 /**
- * Stub handler for convert_image - returns "not implemented" response.
- * Full implementation coming in Story 3.2 (Convert Image Tool).
+ * Placeholder handler for convert_image.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
  */
-const convertImageHandler: ToolHandler = notImplementedHandler(
-  'convert_image',
-  'Coming in Story 3.2 (Convert Image Tool).'
-)
+const convertImageHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
 
 /**
  * Internal tool registry

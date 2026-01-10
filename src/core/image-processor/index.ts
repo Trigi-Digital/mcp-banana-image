@@ -23,5 +23,8 @@ export type {
 // Constants
 export { COMPRESSION_PRESETS, OUTPUT_FORMATS } from './types'
 
-// Factory function and ProcessError class implementation
-export { createImageProcessor, ProcessError } from './image-processor'
+// Factory function - ProcessError class exported separately below
+export { createImageProcessor } from './image-processor'
+
+// Export ProcessError class implementation (implements ProcessError interface from types)
+export { ProcessError as ProcessErrorClass } from './image-processor'
