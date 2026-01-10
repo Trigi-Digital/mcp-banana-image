@@ -6,7 +6,7 @@ import { type EditImageInput, editImageSchema } from '../schema'
 
 describe('edit-image schema', () => {
   describe('required parameters', () => {
-    it('should accept valid input with required fields', () => {
+    it('should accept valid input with inputImagePath', () => {
       const result = editImageSchema.safeParse({
         inputImagePath: '/path/to/image.png',
         editPrompt: 'Remove the background',
@@ -14,11 +14,31 @@ describe('edit-image schema', () => {
       expect(result.success).toBe(true)
     })
 
-    it('should reject missing inputImagePath', () => {
+    it('should accept valid input with inputImage (base64)', () => {
+      const result = editImageSchema.safeParse({
+        inputImage: 'base64encodeddata',
+        editPrompt: 'Remove the background',
+      })
+      expect(result.success).toBe(true)
+    })
+
+    it('should accept valid input with both inputImagePath and inputImage', () => {
+      const result = editImageSchema.safeParse({
+        inputImagePath: '/path/to/image.png',
+        inputImage: 'base64encodeddata',
+        editPrompt: 'Edit this',
+      })
+      expect(result.success).toBe(true)
+    })
+
+    it('should reject when neither inputImagePath nor inputImage is provided', () => {
       const result = editImageSchema.safeParse({
         editPrompt: 'Remove the background',
       })
       expect(result.success).toBe(false)
+      if (!result.success) {
+        expect(result.error.issues[0]?.message).toContain('no image provided')
+      }
     })
 
     it('should reject missing editPrompt', () => {
@@ -28,15 +48,12 @@ describe('edit-image schema', () => {
       expect(result.success).toBe(false)
     })
 
-    it('should reject empty inputImagePath', () => {
+    it('should reject empty inputImagePath when it is the only image source', () => {
       const result = editImageSchema.safeParse({
         inputImagePath: '',
         editPrompt: 'Edit this',
       })
       expect(result.success).toBe(false)
-      if (!result.success) {
-        expect(result.error.issues[0]?.message).toContain('cannot be empty')
-      }
     })
 
     it('should reject empty editPrompt', () => {
@@ -110,6 +127,18 @@ describe('edit-image schema', () => {
       })
       expect(result.success).toBe(false)
     })
+
+    it('should accept all valid aspect ratios', () => {
+      const validRatios = ['1:1', '16:9', '9:16', '4:3', '3:4', '21:9']
+      for (const ratio of validRatios) {
+        const result = editImageSchema.safeParse({
+          inputImagePath: '/path/to/image.png',
+          editPrompt: 'Crop',
+          aspectRatio: ratio,
+        })
+        expect(result.success).toBe(true)
+      }
+    })
   })
 
   describe('inputImageMimeType validation', () => {
@@ -136,7 +165,7 @@ describe('edit-image schema', () => {
   })
 
   describe('type inference', () => {
-    it('should infer correct type for parsed data', () => {
+    it('should infer correct type for parsed data with inputImagePath', () => {
       const result = editImageSchema.parse({
         inputImagePath: '/path/to/image.png',
         editPrompt: 'Edit this image',
@@ -144,6 +173,18 @@ describe('edit-image schema', () => {
 
       const input: EditImageInput = result
       expect(input.inputImagePath).toBe('/path/to/image.png')
+      expect(input.editPrompt).toBe('Edit this image')
+      expect(input.preserveStyle).toBe(true)
+    })
+
+    it('should infer correct type for parsed data with inputImage', () => {
+      const result = editImageSchema.parse({
+        inputImage: 'base64data',
+        editPrompt: 'Edit this image',
+      })
+
+      const input: EditImageInput = result
+      expect(input.inputImage).toBe('base64data')
       expect(input.editPrompt).toBe('Edit this image')
       expect(input.preserveStyle).toBe(true)
     })

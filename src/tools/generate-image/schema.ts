@@ -50,6 +50,20 @@ export const COMPRESSION_PRESETS = ['lossless', 'high', 'balanced', 'maximum'] a
 export const IMAGE_SIZES = ['2K', '4K'] as const
 
 /**
+ * Supported style presets for image generation
+ */
+export const STYLE_PRESETS = [
+  'photorealistic',
+  'illustration',
+  '3d-render',
+  'anime',
+  'watercolor',
+  'oil-painting',
+  'sketch',
+  'pixel-art',
+] as const
+
+/**
  * Generate Image Tool Schema
  *
  * Validates all parameters for the generate_image tool.
@@ -106,6 +120,15 @@ export const generateImageSchema = z
 
     /** Intended purpose for the image */
     purpose: z.string().optional(),
+
+    /** Style preset for image generation (affects prompt enhancement) */
+    style: z.enum(STYLE_PRESETS).optional(),
+
+    /** Skip automatic prompt enhancement */
+    skipPromptEnhancement: z.boolean().optional(),
+
+    /** Include enhanced prompt in response */
+    showEnhancedPrompt: z.boolean().optional(),
 
     /** Output format (default: 'png') */
     outputFormat: z.enum(OUTPUT_FORMATS).default('png'),

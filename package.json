@@ -53,7 +53,8 @@
     "check:deps": "madge --circular --extensions ts src",
     "check:all": "npm run check && npm run lint && npm run format:check && npm run check:unused && npm run check:deps && npm run build && npm run test",
     "cleanup:processes": "bash ./scripts/cleanup-test-processes.sh",
-    "test:safe": "npm test && npm run cleanup:processes"
+    "test:safe": "npm test && npm run cleanup:processes",
+    "validate:docs": "npx tsx scripts/validate-docs.ts"
   },
   "dependencies": {
     "@google/genai": "^1.30.0",

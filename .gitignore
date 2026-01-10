@@ -47,8 +47,8 @@ tmp/
 # Generated image output
 output/
 
-# Documents
-docs/
+# Documents - tracked in version control for CI validation
+# docs/  # REMOVED: docs must be tracked for validate-docs CI step
 
 # Language-specific files (excluded from version control)
 CLAUDE.md

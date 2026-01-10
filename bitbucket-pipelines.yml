@@ -63,6 +63,15 @@ definitions:
           - echo "Checking for circular dependencies..."
           - npm run check:deps
 
+    - step: &validate-docs
+        name: Validate Documentation
+        caches:
+          - npm
+        script:
+          - npm ci
+          - echo "Validating documentation matches schema..."
+          - npm run validate:docs
+
     - step: &publish-npm
         name: Publish to npm
         caches:
@@ -115,6 +124,7 @@ pipelines:
       - parallel:
           - step: *test-coverage
           - step: *quality-checks
+          - step: *validate-docs
       - step: *build
 
   branches:
@@ -132,6 +142,7 @@ pipelines:
       - parallel:
           - step: *test-coverage
           - step: *quality-checks
+          - step: *validate-docs
       - step: *build
 
   # Custom pipelines - manual trigger from Bitbucket UI
@@ -140,6 +151,7 @@ pipelines:
       - step: *lint
       - step: *test-coverage
       - step: *quality-checks
+      - step: *validate-docs
       - step: *build
       - step:
           name: Quality Summary

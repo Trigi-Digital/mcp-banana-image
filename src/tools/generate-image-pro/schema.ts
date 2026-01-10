@@ -17,7 +17,6 @@ import {
   OUTPUT_FORMATS,
   generateImageSchema,
 } from 'src/tools/generate-image/schema'
-import { z } from 'zod'
 
 /**
  * Generate Image Pro Tool Schema

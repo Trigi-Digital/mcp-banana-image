@@ -5,9 +5,11 @@
  * - Base64 encoded images
  * - File path validation
  * - Image buffer validation with Sharp metadata
+ * - File loading with base64 encoding
  */
 
 import { existsSync } from 'node:fs'
+import { readFile, stat } from 'node:fs/promises'
 import { extname } from 'node:path'
 import type { Result } from 'src/shared/result-types'
 import { Err, InputValidationError, Ok } from 'src/shared/result-types'
@@ -250,4 +252,145 @@ export async function validateImageBuffer(
       )
     )
   }
+}
+
+/**
+ * Loaded image data with base64 encoding and metadata
+ */
+export interface LoadedImageData {
+  /** Base64 encoded image data (without data URI prefix) */
+  base64: string
+  /** Detected MIME type from file signature */
+  mimeType: SupportedMimeType
+  /** Image metadata (dimensions, format, size) */
+  metadata: ImageMetadata
+}
+
+/**
+ * Maps Sharp format string to supported MIME type
+ *
+ * @param format - Image format string from Sharp metadata (e.g., 'jpeg', 'png')
+ * @returns Corresponding MIME type, or undefined if format is not supported
+ */
+function formatToMimeType(format: string): SupportedMimeType | undefined {
+  const mimeMap: Record<string, SupportedMimeType> = {
+    jpeg: 'image/jpeg',
+    jpg: 'image/jpeg',
+    png: 'image/png',
+    webp: 'image/webp',
+    gif: 'image/gif',
+    bmp: 'image/bmp',
+  }
+  return mimeMap[format.toLowerCase()]
+}
+
+/**
+ * Loads an image file from disk and returns base64 encoded data with metadata
+ *
+ * This function performs comprehensive validation:
+ * 1. Validates file extension against supported types
+ * 2. Checks file size BEFORE reading (10MB limit)
+ * 3. Reads file and validates image format using Sharp
+ * 4. Detects MIME type from file signature (magic bytes)
+ *
+ * @param imagePath - Path to the image file to load
+ * @returns Result with base64 data, MIME type, and metadata or error
+ */
+export async function loadImageAsBase64(
+  imagePath: string
+): Promise<Result<LoadedImageData, InputValidationError>> {
+  // Step 1: Validate file extension first (fast check)
+  const ext = extname(imagePath).toLowerCase() as SupportedImageExtension
+  if (!SUPPORTED_IMAGE_EXTENSIONS.includes(ext)) {
+    return Err(
+      new InputValidationError(
+        `Image loading failed: unsupported extension '${ext}'. Supported: ${SUPPORTED_IMAGE_EXTENSIONS.join(', ')}.`,
+        `Use an image with one of these extensions: ${SUPPORTED_IMAGE_EXTENSIONS.join(', ')}`
+      )
+    )
+  }
+
+  // Step 2: Check if file exists
+  if (!existsSync(imagePath)) {
+    return Err(
+      new InputValidationError(
+        `Image loading failed: file not found at '${imagePath}'.`,
+        'Provide a valid absolute path to an existing image file'
+      )
+    )
+  }
+
+  // Step 3: Check file size BEFORE reading (prevent memory issues)
+  let fileSize: number
+  try {
+    const fileStat = await stat(imagePath)
+    fileSize = fileStat.size
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error'
+    return Err(
+      new InputValidationError(
+        `Image loading failed: unable to read file stats. ${message}`,
+        'Ensure the file exists and is accessible'
+      )
+    )
+  }
+
+  if (fileSize === 0) {
+    return Err(
+      new InputValidationError(
+        'Image loading failed: file is empty.',
+        'Provide a valid image file with actual content'
+      )
+    )
+  }
+
+  if (fileSize > DEFAULT_VALIDATION_LIMITS.maxImageSize) {
+    const sizeInMB = formatFileSize(fileSize)
+    const limitInMB = formatFileSize(DEFAULT_VALIDATION_LIMITS.maxImageSize)
+    return Err(
+      new InputValidationError(
+        `Image loading failed: file size ${sizeInMB}MB exceeds ${limitInMB}MB limit.`,
+        `Use an image smaller than ${limitInMB}MB or compress the image first`
+      )
+    )
+  }
+
+  // Step 4: Read file content
+  let buffer: Buffer
+  try {
+    buffer = await readFile(imagePath)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error'
+    return Err(
+      new InputValidationError(
+        `Image loading failed: unable to read file. ${message}`,
+        'Ensure the file is readable and not locked by another process'
+      )
+    )
+  }
+
+  // Step 5: Validate image with Sharp and get metadata (includes format detection from magic bytes)
+  const metadataResult = await validateImageBuffer(buffer)
+  if (!metadataResult.success) {
+    return Err(metadataResult.error)
+  }
+
+  // Step 6: Convert to base64 and determine MIME type from detected format
+  const base64 = buffer.toString('base64')
+  const mimeType = formatToMimeType(metadataResult.data.format)
+
+  if (!mimeType) {
+    return Err(
+      new InputValidationError(
+        `Image loading failed: unsupported image format '${metadataResult.data.format}'.`,
+        'Use a supported image format: JPEG, PNG, WebP, GIF, or BMP'
+      )
+    )
+  }
+
+  return Ok({
+    base64,
+    mimeType,
+    metadata: metadataResult.data,
+  })
 }

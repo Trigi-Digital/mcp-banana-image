@@ -40,11 +40,29 @@ export class SecurityManager {
    * @returns Result containing validated path or security error
    */
   validatePath(inputPath: string): PathValidationResult {
-    // SSRF Prevention - Block URLs in file paths
+    // SSRF Prevention - Block URLs in file paths (http, https, file, data schemes)
     if (inputPath.startsWith('http://') || inputPath.startsWith('https://')) {
       return Err(
         new SecurityError(
           'Path validation failed: URLs not allowed. Use a local file path instead.'
+        )
+      )
+    }
+
+    // Block file:// URLs - must use regular file paths
+    if (inputPath.startsWith('file://')) {
+      return Err(
+        new SecurityError(
+          'Path validation failed: file:// URLs not allowed. Use a regular file path instead.'
+        )
+      )
+    }
+
+    // Block data: URLs - prevent embedded data bypass
+    if (inputPath.startsWith('data:')) {
+      return Err(
+        new SecurityError(
+          'Path validation failed: data: URLs not allowed. Use a local file path instead.'
         )
       )
     }

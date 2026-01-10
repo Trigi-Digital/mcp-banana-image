@@ -1,9 +1,13 @@
 /**
  * Generate Image Tool
  *
- * This module will contain the tool definition and handler for generate_image.
- * Currently, the handler logic is in mcpServer.ts and will be migrated here
- * in a future story (Phase 2: Tool Migration).
+ * This module contains the tool definition exports for generate_image.
+ * Handler implementation is in handler.ts following ADR-002 tool organization.
+ *
+ * Architecture Note:
+ * - Schema and types are defined in schema.ts for tool registration
+ * - Handler is in handler.ts with dependency injection pattern
+ * - Handler is registered to tool registry via registerToolHandler()
  *
  * @module tools/generate-image
  */
@@ -16,7 +20,12 @@ export {
   INPUT_IMAGE_MIME_TYPES,
   COMPRESSION_PRESETS,
   IMAGE_SIZES,
+  STYLE_PRESETS,
 } from './schema'
 
-// TODO: Migrate handler from mcpServer.ts in Phase 2
-// export { handleGenerateImage } from './handler'
+// Export handler and dependencies
+export {
+  handleGenerateImage,
+  createDefaultDeps,
+  type GenerateImageDeps,
+} from './handler'

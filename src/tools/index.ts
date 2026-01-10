@@ -89,7 +89,14 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
   },
 }
 
-// Placeholder handlers for tools not yet implemented
+/**
+ * Creates a "not implemented" stub handler for tools that are planned but not yet available.
+ * Used for edit_image (Story 2.2) and convert_image (Story 3.2).
+ *
+ * @param toolName - The tool name for the error message
+ * @param comingIn - Description of when the tool will be available
+ * @returns A handler that returns a structured "not implemented" error
+ */
 const notImplementedHandler = (toolName: string, comingIn: string): ToolHandler => {
   return async (): Promise<CallToolResult> => ({
     content: [
@@ -108,23 +115,80 @@ const notImplementedHandler = (toolName: string, comingIn: string): ToolHandler 
   })
 }
 
-// Import actual handlers when available
-// For now, use placeholder that delegates to mcpServer
-const generateImageHandler: ToolHandler = async (args) => {
-  // This will be replaced in Task 6 with actual handler
-  // For now, return not implemented
-  return notImplementedHandler('generate_image', 'Handler integration coming in Task 6.')(args)
+/**
+ * Placeholder handler for generate_image.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * The placeholder exists to satisfy the registry type requirements.
+ * If you see "not initialized" errors, ensure initialize() was called on the MCP server.
+ */
+const generateImageHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
 }
 
-const generateImageProHandler: ToolHandler = async (args) => {
-  return notImplementedHandler('generate_image_pro', 'Handler integration coming in Task 6.')(args)
+/**
+ * Placeholder handler for generate_image_pro.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const generateImageProHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
 }
 
-const editImageHandler: ToolHandler = notImplementedHandler(
-  'edit_image',
-  'Coming in Story 2.2 (Edit Image Tool).'
-)
+/**
+ * Stub handler for edit_image - placeholder that gets replaced at runtime.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const editImageHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
 
+/**
+ * Stub handler for convert_image - returns "not implemented" response.
+ * Full implementation coming in Story 3.2 (Convert Image Tool).
+ */
 const convertImageHandler: ToolHandler = notImplementedHandler(
   'convert_image',
   'Coming in Story 3.2 (Convert Image Tool).'
