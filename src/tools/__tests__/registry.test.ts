@@ -17,7 +17,7 @@ describe('tool registry', () => {
   describe('getRegisteredTools', () => {
     it('should return all registered tools', () => {
       const tools = getRegisteredTools()
-      expect(tools).toHaveLength(11)
+      expect(tools).toHaveLength(12)
     })
 
     it('should include generate_image tool', () => {
@@ -97,6 +97,13 @@ describe('tool registry', () => {
       expect(tool?.description).toContain('Analyze images')
     })
 
+    it('should include blend_images tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'blend_images')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('Blend multiple images')
+    })
+
     it('should have inputSchema for all tools', () => {
       const tools = getRegisteredTools()
       for (const tool of tools) {
@@ -159,7 +166,7 @@ describe('tool registry', () => {
   describe('getAllToolDefinitions', () => {
     it('should return all tool definitions', () => {
       const defs = getAllToolDefinitions()
-      expect(defs).toHaveLength(11)
+      expect(defs).toHaveLength(12)
     })
 
     it('should include all Phase 1, Phase 2 and Phase 3 tools', () => {

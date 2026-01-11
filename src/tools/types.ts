@@ -64,6 +64,7 @@ export const ToolNames = {
   GENERATE_UGC: 'generate_ugc',
   REMOVE_BACKGROUND: 'remove_background',
   ANALYZE_IMAGE: 'analyze_image',
+  BLEND_IMAGES: 'blend_images',
 } as const
 
 /**

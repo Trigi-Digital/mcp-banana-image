@@ -38,6 +38,7 @@ import {
   validateToolNameFormat,
 } from 'src/tools'
 
+import { handleAnalyzeImage } from 'src/tools/analyze-image'
 import { handleConvertImage } from 'src/tools/convert-image'
 import { handleEditImage } from 'src/tools/edit-image'
 import { handleGenerateIcon } from 'src/tools/generate-icon'
@@ -49,7 +50,6 @@ import { handleGenerateProduct } from 'src/tools/generate-product'
 import { handleGenerateSocialMedia } from 'src/tools/generate-social-media'
 import { handleGenerateUgc } from 'src/tools/generate-ugc'
 import { handleRemoveBackground } from 'src/tools/remove-background'
-import { handleAnalyzeImage } from 'src/tools/analyze-image'
 
 /**
  * Default MCP server configuration

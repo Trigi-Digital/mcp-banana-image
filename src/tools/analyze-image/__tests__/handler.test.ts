@@ -7,8 +7,8 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import type { TextProvider } from 'src/core/providers/gemini/gemini-text'
-import { Ok } from 'src/shared/result-types'
-import { handleAnalyzeImage, clearAnalysisCache, type AnalyzeImageDeps } from '../handler'
+import { Err, Ok } from 'src/shared/result-types'
+import { type AnalyzeImageDeps, clearAnalysisCache, handleAnalyzeImage } from '../handler'
 
 // Create temp directory for test files
 const tempDir = path.join(process.cwd(), '.test-temp-handler')
@@ -16,7 +16,9 @@ const tempDir = path.join(process.cwd(), '.test-temp-handler')
 // Mock dependencies
 const createMockDeps = (textResponse?: string): Partial<AnalyzeImageDeps> => {
   const mockTextClient: TextProvider = {
-    generateText: vi.fn().mockResolvedValue(Ok(textResponse ?? 'A beautiful sunset over the ocean')),
+    generateText: vi
+      .fn()
+      .mockResolvedValue(Ok(textResponse ?? 'A beautiful sunset over the ocean')),
     validateConnection: vi.fn().mockResolvedValue(Ok(true)),
   }
 
@@ -62,8 +64,7 @@ const createTestImage = async (filename: string): Promise<string> => {
   const filePath = path.join(tempDir, filename)
   // Write PNG magic bytes
   const pngHeader = Buffer.from([
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-    0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
   ])
   await fs.writeFile(filePath, pngHeader)
   return filePath
@@ -167,10 +168,7 @@ describe('handleAnalyzeImage', () => {
       const imagePath = await createTestImage('description.png')
       const deps = createMockDeps('A beautiful sunset over the ocean with vibrant colors.')
 
-      const result = await handleAnalyzeImage(
-        { imagePath, analysisType: 'description' },
-        deps
-      )
+      const result = await handleAnalyzeImage({ imagePath, analysisType: 'description' }, deps)
 
       expect(result.success).toBe(true)
       if (result.success) {
@@ -185,10 +183,7 @@ describe('handleAnalyzeImage', () => {
       const longAltText = 'A'.repeat(200) // Exceeds 125 char limit
       const deps = createMockDeps(longAltText)
 
-      const result = await handleAnalyzeImage(
-        { imagePath, analysisType: 'alt-text' },
-        deps
-      )
+      const result = await handleAnalyzeImage({ imagePath, analysisType: 'alt-text' }, deps)
 
       expect(result.success).toBe(true)
       if (result.success) {
@@ -202,10 +197,7 @@ describe('handleAnalyzeImage', () => {
       const imagePath = await createTestImage('tags.png')
       const deps = createMockDeps('dog, Dog, DOG, cat, pet, animal, Dog')
 
-      const result = await handleAnalyzeImage(
-        { imagePath, analysisType: 'tags' },
-        deps
-      )
+      const result = await handleAnalyzeImage({ imagePath, analysisType: 'tags' }, deps)
 
       expect(result.success).toBe(true)
       if (result.success) {
@@ -233,10 +225,7 @@ describe('handleAnalyzeImage', () => {
       })
       const deps = createMockDeps(detailedJson)
 
-      const result = await handleAnalyzeImage(
-        { imagePath, analysisType: 'detailed' },
-        deps
-      )
+      const result = await handleAnalyzeImage({ imagePath, analysisType: 'detailed' }, deps)
 
       expect(result.success).toBe(true)
       if (result.success) {
@@ -345,10 +334,7 @@ describe('handleAnalyzeImage', () => {
       const imagePath = await createTestImage('focus.png')
       const deps = createMockDeps('Colors analysis: blue, green, yellow')
 
-      await handleAnalyzeImage(
-        { imagePath, focusOn: 'colors and composition' },
-        deps
-      )
+      await handleAnalyzeImage({ imagePath, focusOn: 'colors and composition' }, deps)
 
       expect(deps.textClient?.generateText).toHaveBeenCalled()
       const callArgs = (deps.textClient?.generateText as any).mock.calls[0]
@@ -391,14 +377,78 @@ describe('handleAnalyzeImage', () => {
       const imagePath = await createTestImage('ocr.png')
       const deps = createMockDeps('Description. Text found: Hello World')
 
-      const result = await handleAnalyzeImage(
-        { imagePath, extractText: true },
-        deps
-      )
+      const result = await handleAnalyzeImage({ imagePath, extractText: true }, deps)
 
       expect(result.success).toBe(true)
       const callArgs = (deps.textClient?.generateText as any).mock.calls[0]
       expect(callArgs[0]).toContain('extract')
+    })
+  })
+
+  describe('includeModeration parameter (H2 fix)', () => {
+    it('should include moderation instruction when includeModeration is true', async () => {
+      const imagePath = await createTestImage('moderation.png')
+      const deps = createMockDeps('Safe image description')
+
+      await handleAnalyzeImage({ imagePath, includeModeration: true }, deps)
+
+      const callArgs = (deps.textClient?.generateText as any).mock.calls[0]
+      expect(callArgs[0]).toContain('NSFW')
+      expect(callArgs[0]).toContain('moderationFlag')
+    })
+
+    it('should NOT include moderation instruction when includeModeration is false', async () => {
+      const imagePath = await createTestImage('no-mod.png')
+      const deps = createMockDeps('Description without moderation')
+
+      await handleAnalyzeImage({ imagePath, includeModeration: false }, deps)
+
+      const callArgs = (deps.textClient?.generateText as any).mock.calls[0]
+      expect(callArgs[0]).not.toContain('NSFW')
+    })
+  })
+
+  describe('content safety handling (M4)', () => {
+    it('should return CONTENT_SAFETY_BLOCK error when API returns safety block', async () => {
+      const imagePath = await createTestImage('blocked.png')
+      const mockTextClient = {
+        generateText: vi
+          .fn()
+          .mockResolvedValue(Err({ message: 'Content blocked by safety filters' })),
+        validateConnection: vi.fn().mockResolvedValue(Ok(true)),
+      }
+
+      const deps = {
+        ...createMockDeps(),
+        textClient: mockTextClient as any,
+      }
+
+      const result = await handleAnalyzeImage({ imagePath }, deps)
+
+      expect(result.success).toBe(false)
+      if (!result.success) {
+        expect(result.error.message).toContain('content blocked by safety filters')
+      }
+    })
+
+    it('should return RATE_LIMIT_EXCEEDED error when API is rate limited', async () => {
+      const imagePath = await createTestImage('rate-limited.png')
+      const mockTextClient = {
+        generateText: vi.fn().mockResolvedValue(Err({ message: 'Rate limit exceeded' })),
+        validateConnection: vi.fn().mockResolvedValue(Ok(true)),
+      }
+
+      const deps = {
+        ...createMockDeps(),
+        textClient: mockTextClient as any,
+      }
+
+      const result = await handleAnalyzeImage({ imagePath }, deps)
+
+      expect(result.success).toBe(false)
+      if (!result.success) {
+        expect(result.error.message).toContain('rate limit exceeded')
+      }
     })
   })
 })

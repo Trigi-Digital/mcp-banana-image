@@ -4,7 +4,7 @@
  * Tests Zod schema validation for analyze_image parameters.
  */
 
-import { analyzeImageSchema, PERFORMANCE_GUARDS } from '../schema'
+import { PERFORMANCE_GUARDS, analyzeImageSchema } from '../schema'
 
 describe('analyzeImageSchema', () => {
   describe('required parameters', () => {

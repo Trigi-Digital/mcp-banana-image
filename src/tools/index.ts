@@ -19,6 +19,8 @@ import {
   validateToolNameFormat,
 } from './types'
 
+import { analyzeImageSchema } from './analyze-image/schema'
+import { blendImagesSchema } from './blend-images/schema'
 import { convertImageSchema } from './convert-image/schema'
 import { editImageSchema } from './edit-image/schema'
 import { generateIconSchema } from './generate-icon/schema'
@@ -30,7 +32,6 @@ import { generateProductSchema } from './generate-product/schema'
 import { generateSocialMediaSchema } from './generate-social-media/schema'
 import { generateUgcSchema } from './generate-ugc/schema'
 import { removeBackgroundSchema } from './remove-background/schema'
-import { analyzeImageSchema } from './analyze-image/schema'
 
 // Tool description configurations following ADR-003
 const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
@@ -212,6 +213,24 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
       { scenario: 'Removing backgrounds', alternative: 'remove_background' },
     ],
     example: "analyze_image imagePath='/path/to/photo.jpg' analysisType='description'",
+  },
+  [ToolNames.BLEND_IMAGES]: {
+    useCase:
+      'Blend multiple images together using AI-powered composition with various blend modes (seamless, collage, double-exposure, overlay).',
+    whenToUse: [
+      'Combining 2-4 images into a single composition',
+      'Creating seamless blends or artistic collages',
+      'Making double-exposure effects',
+      'Overlaying images with natural transitions',
+    ],
+    notFor: [
+      { scenario: 'Editing a single image', alternative: 'edit_image' },
+      { scenario: 'Generating images from scratch', alternative: 'generate_image' },
+      { scenario: 'Simple format conversion', alternative: 'convert_image' },
+      { scenario: 'Removing backgrounds only', alternative: 'remove_background' },
+    ],
+    example:
+      "blend_images imagePaths=['./bg.jpg', './subject.png'] instruction='Place subject on background' blendMode='seamless'",
   },
 }
 
@@ -470,6 +489,29 @@ const analyzeImageHandler: ToolHandler = async () => {
 }
 
 /**
+ * Placeholder handler for blend_images.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const blendImagesHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
+
+/**
  * Internal tool registry
  */
 const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
@@ -657,6 +699,23 @@ const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
         phase: 3,
         experimental: false,
         addedInVersion: '1.3.0',
+      },
+    },
+  ],
+  [
+    ToolNames.BLEND_IMAGES,
+    {
+      tool: {
+        name: ToolNames.BLEND_IMAGES,
+        description: buildToolDescription(toolDescriptions[ToolNames.BLEND_IMAGES]),
+        inputSchema: zodToMcpInputSchema(blendImagesSchema, 'BlendImagesInput'),
+      },
+      handler: blendImagesHandler,
+      metadata: {
+        category: 'editing',
+        phase: 3,
+        experimental: false,
+        addedInVersion: '1.4.0',
       },
     },
   ],

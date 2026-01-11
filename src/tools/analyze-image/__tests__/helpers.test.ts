@@ -26,7 +26,8 @@ describe('truncateAltText', () => {
   })
 
   it('should truncate text at word boundary when possible', () => {
-    const text = 'A beautiful golden retriever is sitting on the lush green grass in a sunny backyard during a warm summer afternoon with flowers blooming'
+    const text =
+      'A beautiful golden retriever is sitting on the lush green grass in a sunny backyard during a warm summer afternoon with flowers blooming'
     const result = truncateAltText(text, 125)
 
     expect(result.length).toBeLessThanOrEqual(125)
@@ -51,7 +52,8 @@ describe('truncateAltText', () => {
   })
 
   it('should use ellipsis character for truncation', () => {
-    const text = 'This is a very long description that needs to be truncated for accessibility compliance'
+    const text =
+      'This is a very long description that needs to be truncated for accessibility compliance'
     const result = truncateAltText(text, 50)
 
     expect(result.endsWith('…')).toBe(true)
@@ -69,7 +71,9 @@ describe('truncateAltText', () => {
 describe('detectMimeType', () => {
   it('should detect PNG from magic bytes', () => {
     // PNG magic bytes: 89 50 4E 47 0D 0A 1A 0A
-    const buffer = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0])
+    const buffer = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0,
+    ])
     expect(detectMimeType(buffer)).toBe('png')
   })
 
@@ -87,7 +91,9 @@ describe('detectMimeType', () => {
 
   it('should detect WebP from magic bytes', () => {
     // WebP magic bytes: 52 49 46 46 ... 57 45 42 50 (RIFF...WEBP)
-    const buffer = Buffer.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0, 0, 0, 0])
+    const buffer = Buffer.from([
+      0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0, 0, 0, 0,
+    ])
     expect(detectMimeType(buffer)).toBe('webp')
   })
 
@@ -122,10 +128,9 @@ describe('validateFileSize', () => {
     }
   })
 
-  it('should reject file exceeding 10MB limit', async () => {
-    // Create a file that would be too large
-    // Note: We can't easily create a 10MB file in tests, so we'll test the logic separately
-    // This is a placeholder for integration testing
+  it('should accept normal file (placeholder for 10MB integration test)', async () => {
+    // Note: We can't easily create a 10MB file in unit tests
+    // This test verifies the normal path works - integration tests should test the limit
     const testFile = path.join(tempDir, 'valid-size-2.txt')
     await fs.writeFile(testFile, 'Test content')
 
@@ -138,7 +143,9 @@ describe('validateMimeType', () => {
   it('should accept valid PNG file', async () => {
     const testFile = path.join(tempDir, 'test.png')
     // Write PNG magic bytes
-    const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0])
+    const pngHeader = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0,
+    ])
     await fs.writeFile(testFile, pngHeader)
 
     const result = await validateMimeType(testFile)
@@ -166,7 +173,9 @@ describe('validateMimeType', () => {
   it('should accept valid GIF file', async () => {
     const testFile = path.join(tempDir, 'test.gif')
     // Write GIF magic bytes
-    const gifHeader = Buffer.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    const gifHeader = Buffer.from([
+      0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ])
     await fs.writeFile(testFile, gifHeader)
 
     const result = await validateMimeType(testFile)
@@ -180,7 +189,9 @@ describe('validateMimeType', () => {
   it('should accept valid WebP file', async () => {
     const testFile = path.join(tempDir, 'test.webp')
     // Write WebP magic bytes
-    const webpHeader = Buffer.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0, 0, 0, 0])
+    const webpHeader = Buffer.from([
+      0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0, 0, 0, 0,
+    ])
     await fs.writeFile(testFile, webpHeader)
 
     const result = await validateMimeType(testFile)
