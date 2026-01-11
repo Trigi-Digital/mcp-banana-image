@@ -16,7 +16,7 @@ export type ToolCategory = 'generation' | 'editing' | 'conversion' | 'utility'
 /**
  * Tool phase indicating when the tool was introduced
  */
-export type ToolPhase = 1 | 2 | 3
+export type ToolPhase = 1 | 2 | 3 | 4
 
 /**
  * Tool metadata for extensibility
@@ -65,6 +65,8 @@ export const ToolNames = {
   REMOVE_BACKGROUND: 'remove_background',
   ANALYZE_IMAGE: 'analyze_image',
   BLEND_IMAGES: 'blend_images',
+  GENERATE_INFOGRAPHIC: 'generate_infographic',
+  GENERATE_CHARACTER_SET: 'generate_character_set',
 } as const
 
 /**

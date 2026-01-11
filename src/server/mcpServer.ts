@@ -39,12 +39,15 @@ import {
 } from 'src/tools'
 
 import { handleAnalyzeImage } from 'src/tools/analyze-image'
+import { handleBlendImages } from 'src/tools/blend-images'
 import { handleConvertImage } from 'src/tools/convert-image'
 import { handleEditImage } from 'src/tools/edit-image'
+import { handleGenerateCharacterSet } from 'src/tools/generate-character-set'
 import { handleGenerateIcon } from 'src/tools/generate-icon'
 // Import handler from generate-image tool module
 import { handleGenerateImage } from 'src/tools/generate-image'
 import { handleGenerateImagePro } from 'src/tools/generate-image-pro'
+import { handleGenerateInfographic } from 'src/tools/generate-infographic'
 import { handleGenerateLogo } from 'src/tools/generate-logo'
 import { handleGenerateProduct } from 'src/tools/generate-product'
 import { handleGenerateSocialMedia } from 'src/tools/generate-social-media'
@@ -282,6 +285,33 @@ export class MCPServerImpl {
       return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
     })
 
+    // Register blend_images handler using the handler module
+    registerToolHandler(ToolNames.BLEND_IMAGES, async (args) => {
+      const result = await handleBlendImages(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_infographic handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_INFOGRAPHIC, async (args) => {
+      const result = await handleGenerateInfographic(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_character_set handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_CHARACTER_SET, async (args) => {
+      const result = await handleGenerateCharacterSet(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
     this.logger.info('mcp-server', 'Tool handlers registered', {
       tools: [
         ToolNames.GENERATE_IMAGE,
@@ -295,6 +325,9 @@ export class MCPServerImpl {
         ToolNames.GENERATE_UGC,
         ToolNames.REMOVE_BACKGROUND,
         ToolNames.ANALYZE_IMAGE,
+        ToolNames.BLEND_IMAGES,
+        ToolNames.GENERATE_INFOGRAPHIC,
+        ToolNames.GENERATE_CHARACTER_SET,
       ],
     })
   }

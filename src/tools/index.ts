@@ -23,10 +23,12 @@ import { analyzeImageSchema } from './analyze-image/schema'
 import { blendImagesSchema } from './blend-images/schema'
 import { convertImageSchema } from './convert-image/schema'
 import { editImageSchema } from './edit-image/schema'
+import { generateCharacterSetSchema } from './generate-character-set/schema'
 import { generateIconSchema } from './generate-icon/schema'
 import { generateImageProSchema } from './generate-image-pro/schema'
 // Import schemas
 import { generateImageSchema } from './generate-image/schema'
+import { generateInfographicSchema } from './generate-infographic/schema'
 import { generateLogoSchema } from './generate-logo/schema'
 import { generateProductSchema } from './generate-product/schema'
 import { generateSocialMediaSchema } from './generate-social-media/schema'
@@ -231,6 +233,41 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
     ],
     example:
       "blend_images imagePaths=['./bg.jpg', './subject.png'] instruction='Place subject on background' blendMode='seamless'",
+  },
+  [ToolNames.GENERATE_INFOGRAPHIC]: {
+    useCase:
+      'Generate AI-powered infographic images from content descriptions with customizable styles, layouts, and branding.',
+    whenToUse: [
+      'Creating visual summaries of data, processes, or concepts',
+      'Generating infographics for presentations or social media',
+      'Visualizing comparisons, timelines, or step-by-step guides',
+      'Creating branded infographics with specific colors and fonts',
+    ],
+    notFor: [
+      { scenario: 'Simple image generation without data/content', alternative: 'generate_image' },
+      { scenario: 'Editing existing infographics', alternative: 'edit_image' },
+      { scenario: 'Logo or icon creation', alternative: 'generate_logo' },
+      { scenario: 'Product photography', alternative: 'generate_product' },
+    ],
+    example:
+      "generate_infographic content='5 steps to improve productivity: 1. Set goals 2. Prioritize tasks 3. Eliminate distractions 4. Take breaks 5. Review progress' style='corporate' layout='vertical'",
+  },
+  [ToolNames.GENERATE_CHARACTER_SET]: {
+    useCase:
+      'Generate consistent character images across multiple poses and expressions for character series, mascots, or visual narratives.',
+    whenToUse: [
+      'Creating character turnarounds (front, side, back views)',
+      'Generating expression sheets for the same character',
+      'Building consistent mascots or characters across multiple images',
+      'Creating sprite sheets for games or animations',
+    ],
+    notFor: [
+      { scenario: 'Single character image without multiple poses', alternative: 'generate_image' },
+      { scenario: 'Editing existing character images', alternative: 'edit_image' },
+      { scenario: 'Style transfer between images', alternative: 'generate_image_pro' },
+    ],
+    example:
+      "generate_character_set characterDescription='friendly robot mascot with blue eyes' poses=['front', 'waving', 'thinking'] style='cartoon'",
   },
 }
 
@@ -512,6 +549,52 @@ const blendImagesHandler: ToolHandler = async () => {
 }
 
 /**
+ * Placeholder handler for generate_infographic.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const generateInfographicHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
+
+/**
+ * Placeholder handler for generate_character_set.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const generateCharacterSetHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
+
+/**
  * Internal tool registry
  */
 const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
@@ -716,6 +799,40 @@ const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
         phase: 3,
         experimental: false,
         addedInVersion: '1.4.0',
+      },
+    },
+  ],
+  [
+    ToolNames.GENERATE_INFOGRAPHIC,
+    {
+      tool: {
+        name: ToolNames.GENERATE_INFOGRAPHIC,
+        description: buildToolDescription(toolDescriptions[ToolNames.GENERATE_INFOGRAPHIC]),
+        inputSchema: zodToMcpInputSchema(generateInfographicSchema, 'GenerateInfographicInput'),
+      },
+      handler: generateInfographicHandler,
+      metadata: {
+        category: 'generation',
+        phase: 3,
+        experimental: false,
+        addedInVersion: '1.5.0',
+      },
+    },
+  ],
+  [
+    ToolNames.GENERATE_CHARACTER_SET,
+    {
+      tool: {
+        name: ToolNames.GENERATE_CHARACTER_SET,
+        description: buildToolDescription(toolDescriptions[ToolNames.GENERATE_CHARACTER_SET]),
+        inputSchema: zodToMcpInputSchema(generateCharacterSetSchema, 'GenerateCharacterSetInput'),
+      },
+      handler: generateCharacterSetHandler,
+      metadata: {
+        category: 'generation',
+        phase: 4,
+        experimental: false,
+        addedInVersion: '1.6.0',
       },
     },
   ],

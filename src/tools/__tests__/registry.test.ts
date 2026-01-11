@@ -17,7 +17,7 @@ describe('tool registry', () => {
   describe('getRegisteredTools', () => {
     it('should return all registered tools', () => {
       const tools = getRegisteredTools()
-      expect(tools).toHaveLength(12)
+      expect(tools).toHaveLength(14)
     })
 
     it('should include generate_image tool', () => {
@@ -104,6 +104,20 @@ describe('tool registry', () => {
       expect(tool?.description).toContain('Blend multiple images')
     })
 
+    it('should include generate_infographic tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'generate_infographic')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('infographic')
+    })
+
+    it('should include generate_character_set tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'generate_character_set')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('character')
+    })
+
     it('should have inputSchema for all tools', () => {
       const tools = getRegisteredTools()
       for (const tool of tools) {
@@ -166,10 +180,10 @@ describe('tool registry', () => {
   describe('getAllToolDefinitions', () => {
     it('should return all tool definitions', () => {
       const defs = getAllToolDefinitions()
-      expect(defs).toHaveLength(12)
+      expect(defs).toHaveLength(14)
     })
 
-    it('should include all Phase 1, Phase 2 and Phase 3 tools', () => {
+    it('should include all Phase 1, Phase 2, Phase 3 and Phase 4 tools', () => {
       const defs = getAllToolDefinitions()
       const names = defs.map((d) => d.tool.name)
       expect(names).toContain('generate_image')
@@ -183,6 +197,8 @@ describe('tool registry', () => {
       expect(names).toContain('generate_ugc')
       expect(names).toContain('remove_background')
       expect(names).toContain('analyze_image')
+      expect(names).toContain('generate_infographic')
+      expect(names).toContain('generate_character_set')
     })
   })
 
@@ -242,6 +258,8 @@ describe('tool registry', () => {
       expect(isValidToolName('remove_background')).toBe(true)
       expect(isValidToolName('analyze_image')).toBe(true)
       expect(isValidToolName('blend_images')).toBe(true)
+      expect(isValidToolName('generate_infographic')).toBe(true)
+      expect(isValidToolName('generate_character_set')).toBe(true)
     })
 
     it('should return false for invalid tool names', () => {

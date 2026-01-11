@@ -83,6 +83,8 @@ export const toolDeprecations: Record<string, DeprecationConfig[]> = {
   remove_background: [],
   analyze_image: [],
   blend_images: [],
+  generate_infographic: [],
+  generate_character_set: [],
 }
 
 /**
