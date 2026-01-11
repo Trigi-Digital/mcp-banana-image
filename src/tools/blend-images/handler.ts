@@ -28,14 +28,18 @@ import {
 import { type SecurityManager, createSecurityManager } from 'src/shared/security'
 import { checkDeprecations, mapDeprecatedParams } from 'src/tools/shared/deprecation-handler'
 import {
+  analyzeDimensions,
   buildBlendPrompt,
+  createCompositeImage,
+  detectTransparencyWithSharp,
   fileToBase64,
   formatBytes,
   generateOutputFilename,
+  getImageDimensions,
   normalizeParams,
   validateAllImagePaths,
 } from './helpers'
-import { blendImagesSchema } from './schema'
+import { PERFORMANCE_GUARDS, blendImagesSchema } from './schema'
 import type { BlendMode, OutputFormat, ValidatedImageInput } from './types'
 
 /**
@@ -77,7 +81,21 @@ export function createDefaultDeps(): BlendImagesDeps {
 }
 
 /**
- * Executes blend with Gemini API
+ * Timeout error for blend operations
+ */
+class BlendTimeoutError extends GeminiAPIError {
+  constructor() {
+    super(
+      `Image blending failed: operation timed out after ${PERFORMANCE_GUARDS.apiTimeout / 1000} seconds.`,
+      'Try with fewer or smaller images, or simplify the instruction.'
+    )
+    this.name = 'BlendTimeoutError'
+  }
+}
+
+/**
+ * Executes blend with Gemini API with timeout protection (AC 17)
+ * Creates a composite image from all inputs to ensure all images are processed (M2 fix)
  */
 async function executeBlend(
   validatedImages: ValidatedImageInput[],
@@ -85,8 +103,6 @@ async function executeBlend(
   imageClient: ImageProvider,
   correlationId: string
 ): Promise<Result<Buffer, GeminiAPIError>> {
-  // Use the image provider to generate the blended image
-  // Pass the first image as inputImage for image-to-image context
   const firstImage = validatedImages[0]
   if (!firstImage) {
     return Err(
@@ -94,19 +110,59 @@ async function executeBlend(
     )
   }
 
-  const result = await imageClient.generateImage(
-    {
-      prompt,
-      inputImage: await fileToBase64(firstImage.path),
-    },
-    correlationId
-  )
-
-  if (!result.success) {
-    return Err(result.error as GeminiAPIError)
+  // Create composite image if multiple images (M2 fix: send ALL images)
+  let inputImageBase64: string
+  if (validatedImages.length > 1) {
+    const compositeResult = await createCompositeImage(validatedImages.map((img) => img.path))
+    if (!compositeResult.success) {
+      return Err(
+        new GeminiAPIError(
+          `Image blending failed: could not create composite. ${compositeResult.error.message}`,
+          'Check that all images are valid.'
+        )
+      )
+    }
+    inputImageBase64 = compositeResult.data.toString('base64')
+  } else {
+    inputImageBase64 = await fileToBase64(firstImage.path)
   }
 
-  return Ok(result.data.imageData)
+  // Create timeout promise (H1 fix: 120s timeout per AC 17)
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    setTimeout(() => {
+      reject(new BlendTimeoutError())
+    }, PERFORMANCE_GUARDS.apiTimeout)
+  })
+
+  // Execute API call with timeout
+  try {
+    const result = await Promise.race([
+      imageClient.generateImage(
+        {
+          prompt,
+          inputImage: inputImageBase64,
+        },
+        correlationId
+      ),
+      timeoutPromise,
+    ])
+
+    if (!result.success) {
+      return Err(result.error as GeminiAPIError)
+    }
+
+    return Ok(result.data.imageData)
+  } catch (error) {
+    if (error instanceof BlendTimeoutError) {
+      return Err(error)
+    }
+    return Err(
+      new GeminiAPIError(
+        `Image blending failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        'Try again or use different images.'
+      )
+    )
+  }
 }
 
 /**
@@ -217,12 +273,35 @@ export async function handleBlendImages(
 
   const validatedImages = pathValidationResult.data
 
+  // H2 fix: Analyze dimensions for variance detection (AC 14)
+  const imageDimensions = await Promise.all(
+    validatedImages.map((img) => getImageDimensions(img.path))
+  )
+  const validDimensions = imageDimensions.filter(
+    (d): d is { width: number; height: number } => d !== null
+  )
+  const dimensionAnalysis = analyzeDimensions(validDimensions)
+
+  // H3 fix: Detect actual transparency using Sharp (AC 15)
+  const transparencyChecks = await Promise.all(
+    validatedImages.map((img) => detectTransparencyWithSharp(img.path))
+  )
+  // Update hasTransparency in validatedImages
+  for (let i = 0; i < validatedImages.length; i++) {
+    const img = validatedImages[i]
+    if (img) {
+      img.hasTransparency = transparencyChecks[i] ?? false
+    }
+  }
+
   logger.info(
     'blend-images-handler',
     `[${correlationId}] All ${validatedImages.length} images validated`,
     {
       totalSize: formatBytes(validatedImages.reduce((sum, img) => sum + img.size, 0)),
       mimeTypes: validatedImages.map((img) => img.mimeType),
+      hasDrasticRatioVariance: dimensionAnalysis.hasDrasticRatioVariance,
+      recommendedCanvasSize: dimensionAnalysis.recommendedCanvasSize,
     }
   )
 
@@ -321,6 +400,12 @@ export async function handleBlendImages(
       `Output format forced to PNG because input images contain transparency. Requested format was ${params.outputFormat}.`
     )
   }
+  // H2 fix: Add dimension variance warning (AC 14)
+  if (dimensionAnalysis.hasDrasticRatioVariance) {
+    warnings.push(
+      `Images have drastically different aspect ratios (>10:1 variance). ${dimensionAnalysis.normalizationInfo} This may affect output quality.`
+    )
+  }
 
   logger.info('blend-images-handler', `[${correlationId}] Blend completed successfully`, {
     outputPath: saveResult.data.filePath,
@@ -329,6 +414,7 @@ export async function handleBlendImages(
     blendMode: params.blendMode,
     outputFormat,
     hasTransparency,
+    dimensionNormalization: dimensionAnalysis.normalizationInfo,
     warnings: warnings.length > 0 ? warnings : undefined,
   })
 

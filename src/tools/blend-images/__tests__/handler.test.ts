@@ -23,6 +23,39 @@ vi.mock('node:fs/promises', () => ({
   realpath: vi.fn(),
 }))
 
+// Mock sharp module for new helper functions
+vi.mock('sharp', () => {
+  const mockSharp = vi.fn(() => ({
+    metadata: vi.fn().mockResolvedValue({ width: 512, height: 512, hasAlpha: false }),
+    ensureAlpha: vi.fn().mockReturnThis(),
+    raw: vi.fn().mockReturnThis(),
+    toBuffer: vi.fn().mockResolvedValue({
+      data: Buffer.alloc(100, 255), // All opaque
+      info: { channels: 4 },
+    }),
+    resize: vi.fn().mockReturnThis(),
+    png: vi.fn().mockReturnThis(),
+    composite: vi.fn().mockReturnThis(),
+  }))
+  // Add create static method
+  mockSharp.cache = vi.fn()
+  return { default: mockSharp }
+})
+
+// Mock helpers that use Sharp
+vi.mock('../helpers', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../helpers')>()
+  return {
+    ...actual,
+    getImageDimensions: vi.fn().mockResolvedValue({ width: 512, height: 512 }),
+    detectTransparencyWithSharp: vi.fn().mockResolvedValue(false),
+    createCompositeImage: vi.fn().mockResolvedValue({
+      success: true,
+      data: Buffer.from('composite-image-data'),
+    }),
+  }
+})
+
 // Mock config
 vi.mock('src/shared/config', () => ({
   getConfig: vi.fn(() => ({

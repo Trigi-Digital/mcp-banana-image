@@ -9,6 +9,7 @@
 
 import { createHash } from 'node:crypto'
 import * as fs from 'node:fs/promises'
+import sharp from 'sharp'
 import type { Result } from 'src/shared/result-types'
 import { Err, InputValidationError, Ok, SecurityError } from 'src/shared/result-types'
 import type { SecurityManager } from 'src/shared/security'
@@ -481,4 +482,144 @@ export function getMimeTypeString(format: string): string {
     gif: 'image/gif',
   }
   return mimeMap[format] ?? 'image/png'
+}
+
+/**
+ * Gets image dimensions using Sharp (H2 fix: AC 14)
+ */
+export async function getImageDimensions(
+  filePath: string
+): Promise<{ width: number; height: number } | null> {
+  try {
+    const metadata = await sharp(filePath).metadata()
+    if (metadata.width && metadata.height) {
+      return { width: metadata.width, height: metadata.height }
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Detects actual transparency using Sharp (H3 fix: AC 15)
+ * Checks if image has alpha channel with actual transparency data
+ */
+export async function detectTransparencyWithSharp(filePath: string): Promise<boolean> {
+  try {
+    const metadata = await sharp(filePath).metadata()
+    // Check if image has alpha channel
+    if (!metadata.hasAlpha) {
+      return false
+    }
+    // For true transparency detection, sample the alpha channel
+    const { data, info } = await sharp(filePath)
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+
+    // Check if any pixel has transparency (alpha < 255)
+    const channels = info.channels
+    if (channels < 4) return false
+
+    // Sample every 100th pixel for performance
+    for (let i = 3; i < data.length; i += channels * 100) {
+      const alpha = data[i]
+      if (alpha !== undefined && alpha < 255) {
+        return true
+      }
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Creates a composite image from multiple images (M2 fix)
+ * Arranges images side-by-side so Gemini can see all of them
+ */
+export async function createCompositeImage(
+  imagePaths: string[]
+): Promise<Result<Buffer, InputValidationError>> {
+  try {
+    // Get dimensions of all images
+    const images = await Promise.all(
+      imagePaths.map(async (p) => {
+        const buffer = await fs.readFile(p)
+        const metadata = await sharp(buffer).metadata()
+        return { buffer, width: metadata.width ?? 512, height: metadata.height ?? 512 }
+      })
+    )
+
+    // Calculate composite dimensions (arrange in a 2x2 grid or horizontal strip)
+    const count = images.length
+    let cols: number
+    let rows: number
+
+    if (count <= 2) {
+      cols = 2
+      rows = 1
+    } else {
+      cols = 2
+      rows = 2
+    }
+
+    // Find max dimensions per cell
+    const maxWidth = Math.max(...images.map((img) => img.width))
+    const maxHeight = Math.max(...images.map((img) => img.height))
+
+    // Cap dimensions
+    const cellWidth = Math.min(maxWidth, 1024)
+    const cellHeight = Math.min(maxHeight, 1024)
+
+    const compositeWidth = cellWidth * cols
+    const compositeHeight = cellHeight * rows
+
+    // Create composite
+    const composites: sharp.OverlayOptions[] = []
+
+    for (let i = 0; i < images.length; i++) {
+      const img = images[i]
+      if (!img) continue
+
+      const col = i % cols
+      const row = Math.floor(i / cols)
+
+      // Resize image to fit cell
+      const resized = await sharp(img.buffer)
+        .resize(cellWidth, cellHeight, {
+          fit: 'contain',
+          background: { r: 255, g: 255, b: 255, alpha: 1 },
+        })
+        .toBuffer()
+
+      composites.push({
+        input: resized,
+        left: col * cellWidth,
+        top: row * cellHeight,
+      })
+    }
+
+    const composite = await sharp({
+      create: {
+        width: compositeWidth,
+        height: compositeHeight,
+        channels: 4,
+        background: { r: 255, g: 255, b: 255, alpha: 1 },
+      },
+    })
+      .composite(composites)
+      .png()
+      .toBuffer()
+
+    return Ok(composite)
+  } catch (error) {
+    return Err(
+      new InputValidationError(
+        `Failed to create composite image: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        'Check that all images are valid.'
+      )
+    )
+  }
 }

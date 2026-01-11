@@ -241,6 +241,7 @@ describe('tool registry', () => {
       expect(isValidToolName('generate_ugc')).toBe(true)
       expect(isValidToolName('remove_background')).toBe(true)
       expect(isValidToolName('analyze_image')).toBe(true)
+      expect(isValidToolName('blend_images')).toBe(true)
     })
 
     it('should return false for invalid tool names', () => {
