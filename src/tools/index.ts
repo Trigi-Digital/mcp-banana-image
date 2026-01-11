@@ -21,9 +21,13 @@ import {
 
 import { convertImageSchema } from './convert-image/schema'
 import { editImageSchema } from './edit-image/schema'
+import { generateIconSchema } from './generate-icon/schema'
 import { generateImageProSchema } from './generate-image-pro/schema'
 // Import schemas
 import { generateImageSchema } from './generate-image/schema'
+import { generateLogoSchema } from './generate-logo/schema'
+import { generateProductSchema } from './generate-product/schema'
+import { generateSocialMediaSchema } from './generate-social-media/schema'
 
 // Tool description configurations following ADR-003
 const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
@@ -86,6 +90,73 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
       { scenario: 'Content modification with AI', alternative: 'edit_image' },
     ],
     example: 'Convert photo.png to WebP format with 80% quality',
+  },
+  [ToolNames.GENERATE_LOGO]: {
+    useCase:
+      'Generate professional logos with text support and multiple style options for branding.',
+    whenToUse: [
+      'Creating a logo for a business or brand',
+      'Need text-integrated logo design',
+      'Want specific brand colors in the logo',
+      'Need icon-only logo (no text)',
+    ],
+    notFor: [
+      { scenario: 'Simple icons without branding context', alternative: 'generate_image' },
+      { scenario: 'General images not for branding', alternative: 'generate_image' },
+      { scenario: 'Editing existing logos', alternative: 'edit_image' },
+    ],
+    example:
+      "generate_logo businessName='TechStart' tagline='Innovation Made Simple' style='modern'",
+  },
+  [ToolNames.GENERATE_ICON]: {
+    useCase:
+      'Generate icons, avatars, and stickers - small visual assets optimized for clarity at small sizes.',
+    whenToUse: [
+      'Creating app or website icons',
+      'Generating user avatars or profile pictures',
+      'Creating stickers for messaging apps',
+      'Need small, recognizable visual assets',
+    ],
+    notFor: [
+      { scenario: 'Logos with text or business branding', alternative: 'generate_logo' },
+      { scenario: 'Large detailed images', alternative: 'generate_image' },
+      { scenario: 'Editing existing icons', alternative: 'edit_image' },
+    ],
+    example: "generate_icon description='shopping cart' purpose='icon' style='outlined'",
+  },
+  [ToolNames.GENERATE_PRODUCT]: {
+    useCase:
+      'Generate professional e-commerce product photography that drives purchases with automatic style optimization.',
+    whenToUse: [
+      'Creating product photos for online stores',
+      'Need marketplace-compliant images (Amazon, Shopee, Tokopedia)',
+      'Want consistent catalog photography',
+      'Need category-optimized shots (food, fashion, electronics, jewelry, furniture)',
+    ],
+    notFor: [
+      { scenario: 'Artistic or creative images', alternative: 'generate_image' },
+      { scenario: 'Logos or branding assets', alternative: 'generate_logo' },
+      { scenario: 'Icons or small visual assets', alternative: 'generate_icon' },
+      { scenario: 'Editing existing product photos', alternative: 'edit_image' },
+    ],
+    example: "generate_product productDescription='handmade leather wallet' style='premium'",
+  },
+  [ToolNames.GENERATE_SOCIAL_MEDIA]: {
+    useCase:
+      'Generate platform-optimized social media content with correct dimensions and engagement-focused styling.',
+    whenToUse: [
+      'Creating content for Instagram, TikTok, YouTube, Twitter, LinkedIn, Facebook, Pinterest',
+      'Need platform-specific aspect ratios automatically applied',
+      'Want scroll-stopping, engagement-optimized visuals',
+      'Need text-safe zones for overlay design',
+    ],
+    notFor: [
+      { scenario: 'E-commerce product photography', alternative: 'generate_product' },
+      { scenario: 'Logos or branding assets', alternative: 'generate_logo' },
+      { scenario: 'General artistic images', alternative: 'generate_image' },
+      { scenario: 'Editing existing social media images', alternative: 'edit_image' },
+    ],
+    example: "generate_social_media content='summer sale announcement' platform='instagram-post'",
   },
 }
 
@@ -183,6 +254,98 @@ const convertImageHandler: ToolHandler = async () => {
 }
 
 /**
+ * Placeholder handler for generate_logo.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const generateLogoHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
+
+/**
+ * Placeholder handler for generate_icon.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const generateIconHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
+
+/**
+ * Placeholder handler for generate_product.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const generateProductHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
+
+/**
+ * Placeholder handler for generate_social_media.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const generateSocialMediaHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
+
+/**
  * Internal tool registry
  */
 const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
@@ -251,6 +414,74 @@ const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
         phase: 1,
         experimental: false,
         addedInVersion: '1.0.0',
+      },
+    },
+  ],
+  [
+    ToolNames.GENERATE_LOGO,
+    {
+      tool: {
+        name: ToolNames.GENERATE_LOGO,
+        description: buildToolDescription(toolDescriptions[ToolNames.GENERATE_LOGO]),
+        inputSchema: zodToMcpInputSchema(generateLogoSchema, 'GenerateLogoInput'),
+      },
+      handler: generateLogoHandler,
+      metadata: {
+        category: 'generation',
+        phase: 2,
+        experimental: false,
+        addedInVersion: '1.1.0',
+      },
+    },
+  ],
+  [
+    ToolNames.GENERATE_ICON,
+    {
+      tool: {
+        name: ToolNames.GENERATE_ICON,
+        description: buildToolDescription(toolDescriptions[ToolNames.GENERATE_ICON]),
+        inputSchema: zodToMcpInputSchema(generateIconSchema, 'GenerateIconInput'),
+      },
+      handler: generateIconHandler,
+      metadata: {
+        category: 'generation',
+        phase: 2,
+        experimental: false,
+        addedInVersion: '1.1.0',
+      },
+    },
+  ],
+  [
+    ToolNames.GENERATE_PRODUCT,
+    {
+      tool: {
+        name: ToolNames.GENERATE_PRODUCT,
+        description: buildToolDescription(toolDescriptions[ToolNames.GENERATE_PRODUCT]),
+        inputSchema: zodToMcpInputSchema(generateProductSchema, 'GenerateProductInput'),
+      },
+      handler: generateProductHandler,
+      metadata: {
+        category: 'generation',
+        phase: 2,
+        experimental: false,
+        addedInVersion: '1.2.0',
+      },
+    },
+  ],
+  [
+    ToolNames.GENERATE_SOCIAL_MEDIA,
+    {
+      tool: {
+        name: ToolNames.GENERATE_SOCIAL_MEDIA,
+        description: buildToolDescription(toolDescriptions[ToolNames.GENERATE_SOCIAL_MEDIA]),
+        inputSchema: zodToMcpInputSchema(generateSocialMediaSchema, 'GenerateSocialMediaInput'),
+      },
+      handler: generateSocialMediaHandler,
+      metadata: {
+        category: 'generation',
+        phase: 2,
+        experimental: false,
+        addedInVersion: '1.2.0',
       },
     },
   ],

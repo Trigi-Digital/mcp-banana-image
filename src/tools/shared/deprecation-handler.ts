@@ -75,6 +75,10 @@ export const toolDeprecations: Record<string, DeprecationConfig[]> = {
       deprecatedSince: '1.0.0',
     },
   ],
+  generate_logo: [],
+  generate_icon: [],
+  generate_product: [],
+  generate_social_media: [],
 }
 
 /**

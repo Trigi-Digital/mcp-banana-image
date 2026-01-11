@@ -1,12 +1,15 @@
 /**
- * Response Builder for MCP structured content responses
- * Converts generation results and errors into MCP-compatible response format
- * Follows ADR-005 (Enhanced Response Format) and ADR-006 (Extended Error Response)
+ * Response Builder Implementation
+ *
+ * Converts generation results and errors into MCP-compatible response format.
+ * Follows ADR-005 (Enhanced Response Format) and ADR-006 (Extended Error Response).
+ * Part of Layer 1 (Core) - depends only on shared/ layer.
  */
 
 import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import type { GenerationResult } from 'src/core/contracts'
 import { type Logger, createLogger } from 'src/shared/logger/index'
 import {
   type BaseError,
@@ -17,16 +20,16 @@ import {
   NetworkError,
   SecurityError,
 } from 'src/shared/result-types'
-import type { GeneratedImageResult } from '../api/geminiClient'
-import type { McpToolResponse } from '../types/mcp'
-
-// Constants for MIME types
-const MIME_TYPES = {
-  PNG: 'image/png',
-  JPEG: 'image/jpeg',
-  WEBP: 'image/webp',
-  AVIF: 'image/avif',
-} as const
+import type { McpToolResponse } from 'src/shared/types/mcp'
+import {
+  type BuildSuccessOptions,
+  type MCPErrorResponse,
+  type MCPResponse,
+  type MCPSuccessResponse,
+  RESPONSE_BUILDER_CONSTANTS,
+  type ResponseBuilder,
+  type ResponseBuilderConfig,
+} from './types'
 
 const FILE_EXTENSIONS = {
   PNG: ['.png'],
@@ -35,64 +38,9 @@ const FILE_EXTENSIONS = {
   AVIF: ['.avif'],
 } as const
 
-const DEFAULT_MIME_TYPE = MIME_TYPES.PNG
+const DEFAULT_MIME_TYPE = RESPONSE_BUILDER_CONSTANTS.MIME_TYPES.PNG
 const UNKNOWN_ERROR_CODE = 'UNKNOWN_ERROR'
 const DEFAULT_ERROR_SUGGESTION = 'Please try again or contact support if the problem persists'
-
-// Maximum size for inline base64 (100KB)
-const MAX_INLINE_SIZE = 100 * 1024
-
-// Default timeout for file operations (30 seconds)
-const DEFAULT_TIMEOUT_MS = 30000
-
-/**
- * Options for building success response
- */
-export interface BuildSuccessOptions {
-  includeBase64?: boolean
-  processingTimeMs?: number
-}
-
-/**
- * MCP Success Response with multiple content types (ADR-005)
- */
-export interface MCPSuccessResponse {
-  content: Array<
-    | { type: 'text'; text: string }
-    | { type: 'image'; data: string; mimeType: string }
-    | { type: 'resource'; resource: { uri: string; name?: string; mimeType?: string } }
-  >
-  isError: false
-}
-
-/**
- * MCP Error Response with structured JSON (ADR-006)
- */
-export interface MCPErrorResponse {
-  content: [{ type: 'text'; text: string }]
-  isError: true
-}
-
-/**
- * Unified MCP Response type
- */
-export type MCPResponse = MCPSuccessResponse | MCPErrorResponse
-
-/**
- * Interface for response builder functionality
- */
-export interface ResponseBuilder {
-  buildSuccess(
-    imageBuffer: Buffer,
-    filePath: string,
-    options?: BuildSuccessOptions
-  ): Promise<MCPResponse>
-  buildError(error: BaseError | Error, correlationId?: string): MCPErrorResponse
-  buildTextOnly(message: string): McpToolResponse
-  // Legacy method for backward compatibility
-  buildSuccessResponse(generationResult: GeneratedImageResult, filePath: string): McpToolResponse
-  buildErrorResponse(error: BaseError | Error): McpToolResponse
-}
 
 /**
  * Determines MIME type based on file extension
@@ -101,16 +49,16 @@ function getMimeTypeFromPath(filePath: string): string {
   const ext = path.extname(filePath).toLowerCase()
 
   if (FILE_EXTENSIONS.PNG.includes(ext as '.png')) {
-    return MIME_TYPES.PNG
+    return RESPONSE_BUILDER_CONSTANTS.MIME_TYPES.PNG
   }
   if (FILE_EXTENSIONS.JPEG.includes(ext as '.jpg' | '.jpeg')) {
-    return MIME_TYPES.JPEG
+    return RESPONSE_BUILDER_CONSTANTS.MIME_TYPES.JPEG
   }
   if (FILE_EXTENSIONS.WEBP.includes(ext as '.webp')) {
-    return MIME_TYPES.WEBP
+    return RESPONSE_BUILDER_CONSTANTS.MIME_TYPES.WEBP
   }
   if (FILE_EXTENSIONS.AVIF.includes(ext as '.avif')) {
-    return MIME_TYPES.AVIF
+    return RESPONSE_BUILDER_CONSTANTS.MIME_TYPES.AVIF
   }
 
   return DEFAULT_MIME_TYPE
@@ -128,7 +76,7 @@ function buildFileUri(filePath: string): string {
  * Determines if a buffer should be inlined as base64
  */
 function shouldInlineBase64(buffer: Buffer): boolean {
-  return buffer.length <= MAX_INLINE_SIZE
+  return buffer.length <= RESPONSE_BUILDER_CONSTANTS.MAX_INLINE_SIZE
 }
 
 /**
@@ -220,15 +168,15 @@ class ResponseBuilderImpl implements ResponseBuilder {
   private readonly defaultTimeoutMs: number
   private readonly logger: Logger
 
-  private constructor(config: { defaultTimeoutMs?: number } = {}) {
-    this.defaultTimeoutMs = config.defaultTimeoutMs ?? DEFAULT_TIMEOUT_MS
+  private constructor(config: ResponseBuilderConfig = {}) {
+    this.defaultTimeoutMs = config.defaultTimeoutMs ?? RESPONSE_BUILDER_CONSTANTS.DEFAULT_TIMEOUT_MS
     this.logger = createLogger()
   }
 
   /**
    * Factory method to create a new ResponseBuilder instance
    */
-  static create(config?: { defaultTimeoutMs?: number }): ResponseBuilder {
+  static create(config?: ResponseBuilderConfig): ResponseBuilder {
     return new ResponseBuilderImpl(config)
   }
 
@@ -302,13 +250,13 @@ class ResponseBuilderImpl implements ResponseBuilder {
       })
     }
 
-    // Resource content with file:// URI
+    // Resource content with file:// URI and blob data for MCP SDK compliance
     content.push({
       type: 'resource',
       resource: {
         uri: fileUri,
-        name: fileName,
         mimeType,
+        blob: imageBuffer.toString('base64'),
       },
     })
 
@@ -363,7 +311,7 @@ class ResponseBuilderImpl implements ResponseBuilder {
    * Legacy method: Builds a successful structured content response with file path
    * @deprecated Use buildSuccess instead
    */
-  buildSuccessResponse(generationResult: GeneratedImageResult, filePath: string): McpToolResponse {
+  buildSuccessResponse(generationResult: GenerationResult, filePath: string): McpToolResponse {
     const mimeType = getMimeTypeFromPath(filePath)
     const fileName = path.basename(filePath)
 
@@ -417,13 +365,6 @@ class ResponseBuilderImpl implements ResponseBuilder {
 /**
  * Factory function to create a new ResponseBuilder instance
  */
-export function createResponseBuilder(config?: { defaultTimeoutMs?: number }): ResponseBuilder {
+export function createResponseBuilder(config?: ResponseBuilderConfig): ResponseBuilder {
   return ResponseBuilderImpl.create(config)
-}
-
-// Export constants for testing
-export const RESPONSE_BUILDER_CONSTANTS = {
-  MAX_INLINE_SIZE,
-  DEFAULT_TIMEOUT_MS,
-  MIME_TYPES,
 }

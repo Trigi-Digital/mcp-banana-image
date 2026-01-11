@@ -12,8 +12,10 @@ export type {
   CompressionPreset,
   ImageProcessor,
   ImageProcessorConfig,
+  ImageProcessingOptions,
   OutputFormat,
   ProcessedImageMetadata,
+  ProcessedImageResult,
   ProcessErrorCode,
   ProcessOptions,
   ProcessResult,
@@ -21,7 +23,7 @@ export type {
 } from './types'
 
 // Constants
-export { COMPRESSION_PRESETS, OUTPUT_FORMATS } from './types'
+export { COMPRESSION_PRESETS, OUTPUT_FORMATS, FORMAT_EXTENSIONS, FORMAT_MIME_TYPES } from './types'
 
 // Factory function - ProcessError class exported separately below
 export { createImageProcessor } from './image-processor'

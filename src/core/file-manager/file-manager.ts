@@ -1,12 +1,15 @@
 /**
- * File Manager for handling image file operations
- * Provides functionality for saving images and managing directories with security validations
+ * File Manager Implementation
+ *
+ * Provides functionality for saving images and managing directories with security validations.
+ * Part of Layer 1 (Core) - depends only on shared/ layer.
  */
 
 import * as crypto from 'node:crypto'
-import { promises as fs, mkdirSync, statfsSync } from 'node:fs'
+import { promises as fs, statfsSync } from 'node:fs'
 import * as path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { FORMAT_EXTENSIONS, type OutputFormat } from 'src/core/image-processor'
 import { type Logger, createLogger } from 'src/shared/logger/index'
 import type { Result } from 'src/shared/result-types'
 import {
@@ -17,39 +20,15 @@ import {
   SecurityError,
 } from 'src/shared/result-types'
 import { type SecurityManager, createSecurityManager } from 'src/shared/security/index'
-import { FORMAT_EXTENSIONS, type OutputFormat } from './imageProcessor'
+import {
+  FILE_MANAGER_CONSTANTS,
+  type FileManager,
+  type FileManagerConfig,
+  type SaveImageOptions,
+  type SaveImageResult,
+} from './types'
 
-// Constants for file naming and buffer limits
 const FILE_NAME_PREFIX = 'image' as const
-const MAX_INLINE_SIZE = 100 * 1024 // 100KB - for inline base64 in response
-const MAX_BUFFER_SIZE = 10 * 1024 * 1024 // 10MB - maximum image buffer
-const DEFAULT_TIMEOUT_MS = 30000 // 30 seconds
-
-// Windows reserved names that cannot be used as filenames
-const WINDOWS_RESERVED_NAMES = new Set([
-  'CON',
-  'PRN',
-  'AUX',
-  'NUL',
-  'COM1',
-  'COM2',
-  'COM3',
-  'COM4',
-  'COM5',
-  'COM6',
-  'COM7',
-  'COM8',
-  'COM9',
-  'LPT1',
-  'LPT2',
-  'LPT3',
-  'LPT4',
-  'LPT5',
-  'LPT6',
-  'LPT7',
-  'LPT8',
-  'LPT9',
-])
 
 const ERROR_MESSAGES = {
   SAVE_FAILED: 'Save image failed',
@@ -65,50 +44,6 @@ const ERROR_MESSAGES = {
 } as const
 
 /**
- * Options for saving images
- */
-export interface SaveImageOptions {
-  outputPath: string
-  filename?: string
-  createDirectory?: boolean
-  overwrite?: boolean
-  timeoutMs?: number
-}
-
-/**
- * Result of a successful image save operation
- */
-export interface SaveImageResult {
-  filePath: string
-  fileUri: string
-  bytesWritten: number
-}
-
-/**
- * Configuration for FileManager
- */
-export interface FileManagerConfig {
-  securityManager?: SecurityManager
-  maxBufferSize?: number
-  defaultTimeoutMs?: number
-}
-
-/**
- * Interface for file management operations
- */
-export interface FileManager {
-  saveImage(
-    buffer: Buffer,
-    options: SaveImageOptions
-  ): Promise<Result<SaveImageResult, FileOperationError | SecurityError | InputValidationError>>
-  generateUniqueFilename(prefix?: string, extension?: string): string
-  ensureDirectoryExists(dirPath: string): Promise<Result<void, FileOperationError>>
-  buildFileUri(filePath: string): string
-  shouldInlineBase64(buffer: Buffer): boolean
-  generateFileName(format?: OutputFormat): string
-}
-
-/**
  * FileManager implementation with security validations
  */
 class FileManagerImpl implements FileManager {
@@ -119,8 +54,8 @@ class FileManagerImpl implements FileManager {
 
   private constructor(config: FileManagerConfig = {}) {
     this.securityManager = config.securityManager ?? createSecurityManager()
-    this.maxBufferSize = config.maxBufferSize ?? MAX_BUFFER_SIZE
-    this.defaultTimeoutMs = config.defaultTimeoutMs ?? DEFAULT_TIMEOUT_MS
+    this.maxBufferSize = config.maxBufferSize ?? FILE_MANAGER_CONSTANTS.MAX_BUFFER_SIZE
+    this.defaultTimeoutMs = config.defaultTimeoutMs ?? FILE_MANAGER_CONSTANTS.DEFAULT_TIMEOUT_MS
     this.logger = createLogger()
   }
 
@@ -171,7 +106,7 @@ class FileManagerImpl implements FileManager {
 
     // Block Windows reserved names
     const baseName = path.parse(filename).name.toUpperCase()
-    if (WINDOWS_RESERVED_NAMES.has(baseName)) {
+    if (FILE_MANAGER_CONSTANTS.WINDOWS_RESERVED_NAMES.has(baseName)) {
       return Err(
         new SecurityError(
           `Filename validation failed: "${baseName}" is a reserved name. Choose a different filename.`
@@ -389,7 +324,7 @@ class FileManagerImpl implements FileManager {
     }
 
     // Check disk space before write (only for larger files)
-    if (buffer.length > MAX_INLINE_SIZE) {
+    if (buffer.length > FILE_MANAGER_CONSTANTS.MAX_INLINE_SIZE) {
       const diskSpaceResult = this.checkDiskSpace(directory, buffer.length)
       if (!diskSpaceResult.success) {
         return Err(diskSpaceResult.error)
@@ -474,7 +409,7 @@ class FileManagerImpl implements FileManager {
    * Determines if a buffer should be inlined as base64 or saved to file
    */
   shouldInlineBase64(buffer: Buffer): boolean {
-    return buffer.length <= MAX_INLINE_SIZE
+    return buffer.length <= FILE_MANAGER_CONSTANTS.MAX_INLINE_SIZE
   }
 }
 
@@ -483,26 +418,4 @@ class FileManagerImpl implements FileManager {
  */
 export function createFileManager(config?: FileManagerConfig): FileManager {
   return FileManagerImpl.create(config)
-}
-
-// Export constants for testing
-export const FILE_MANAGER_CONSTANTS = {
-  MAX_INLINE_SIZE,
-  MAX_BUFFER_SIZE,
-  DEFAULT_TIMEOUT_MS,
-  WINDOWS_RESERVED_NAMES,
-}
-
-// Re-export legacy function for backward compatibility during refactoring
-export function ensureDirectoryExists(dirPath: string): Result<void, FileOperationError> {
-  try {
-    mkdirSync(dirPath, { recursive: true })
-    return Ok(undefined)
-  } catch (error) {
-    return Err(
-      new FileOperationError(
-        `${ERROR_MESSAGES.DIRECTORY_CREATION_FAILED}: ${(error as Error).message}`
-      )
-    )
-  }
 }

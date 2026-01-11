@@ -9,7 +9,7 @@
 | [`generate_image`](./generate-image.md) | Simple image generation | Quick, automated prompt enhancement |
 | [`generate_image_pro`](./generate-image-pro.md) | Full-featured generation | Power users, precise control |
 | [`edit_image`](./edit-image.md) | Edit existing images | Modify, enhance, remove/add objects |
-| `convert_image` | Format conversion | Coming in Story 3.2 |
+| [`convert_image`](./convert-image.md) | Format conversion | No API cost, local Sharp processing |
 
 ## Parameter comparison table
 
@@ -64,7 +64,7 @@ All parameters are available in both `generate_image` and `generate_image_pro`:
 |---------|---------|------------------|
 | Using `generate_image` to modify existing image | Cannot reference existing images effectively | Use `edit_image` with `inputImagePath` |
 | Using `edit_image` for new image creation | Requires input image | Use `generate_image` or `generate_image_pro` |
-| Using `edit_image` for format conversion | Overkill, slower, uses API credits | Use `convert_image` (coming soon) |
+| Using `edit_image` for format conversion | Overkill, slower, uses API credits | Use `convert_image` |
 | Using `generate_image_pro` for simple requests | Unnecessary complexity | Use `generate_image` |
 
 ## Quick decision flowchart

@@ -39,3 +39,6 @@ export type { LogLevel, StructuredLogEntry } from './logger'
 // Security module
 export { SecurityManager, createSecurityManager, sanitizePrompt } from './security'
 export type { SecurityConfig, PathValidationResult } from './security'
+
+// MCP types
+export * from './types'

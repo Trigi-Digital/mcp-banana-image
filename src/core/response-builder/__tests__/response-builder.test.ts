@@ -5,6 +5,12 @@
 
 import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
+import type { GenerationResult } from 'src/core/contracts'
+import {
+  RESPONSE_BUILDER_CONSTANTS,
+  type ResponseBuilder,
+  createResponseBuilder,
+} from 'src/core/response-builder'
 import {
   FileOperationError,
   GeminiAPIError,
@@ -12,12 +18,6 @@ import {
   NetworkError,
   SecurityError,
 } from 'src/shared/result-types'
-import type { GeneratedImageResult } from '../../api/geminiClient'
-import {
-  RESPONSE_BUILDER_CONSTANTS,
-  type ResponseBuilder,
-  createResponseBuilder,
-} from '../responseBuilder'
 
 describe('ResponseBuilder', () => {
   let responseBuilder: ResponseBuilder
@@ -73,7 +73,7 @@ describe('ResponseBuilder', () => {
       }
     })
 
-    it('should include correct file:// URI in resource content', async () => {
+    it('should include correct file:// URI in resource content with blob data', async () => {
       const buffer = Buffer.from('test-data')
       const filePath = path.join(testOutputDir, 'test-uri.png')
 
@@ -88,8 +88,9 @@ describe('ResponseBuilder', () => {
       if (resourceContent && resourceContent.type === 'resource') {
         expect(resourceContent.resource.uri).toMatch(/^file:\/\//)
         expect(resourceContent.resource.uri).toContain('test-uri.png')
-        expect(resourceContent.resource.name).toBe('test-uri.png')
         expect(resourceContent.resource.mimeType).toBe('image/png')
+        // MCP SDK requires blob (base64 data) for binary resources
+        expect((resourceContent.resource as { blob?: string }).blob).toBe(buffer.toString('base64'))
       }
     })
 
@@ -275,7 +276,7 @@ describe('ResponseBuilder', () => {
     describe('buildSuccessResponse', () => {
       it('should create file URI structured content response', () => {
         const testImageData = Buffer.from('fake-image-data')
-        const generationResult: GeneratedImageResult = {
+        const generationResult: GenerationResult = {
           imageData: testImageData,
           metadata: {
             model: 'gemini-3-pro-image-preview-preview',
@@ -308,7 +309,7 @@ describe('ResponseBuilder', () => {
 
       it('should handle different file extensions for MIME type detection', () => {
         const testImageData = Buffer.from('fake-image-data')
-        const generationResult: GeneratedImageResult = {
+        const generationResult: GenerationResult = {
           imageData: testImageData,
           metadata: {
             model: 'gemini-3-pro-image-preview-preview',

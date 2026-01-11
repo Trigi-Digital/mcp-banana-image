@@ -12,7 +12,7 @@ import type {
   CompressionPreset,
   GenerateImageParams,
   OutputFormat,
-} from 'src/types/mcp'
+} from 'src/shared/types/mcp'
 import {
   DEFAULT_VALIDATION_LIMITS,
   SUPPORTED_IMAGE_EXTENSIONS,

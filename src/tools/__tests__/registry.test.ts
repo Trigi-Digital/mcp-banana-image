@@ -15,9 +15,9 @@ import {
 
 describe('tool registry', () => {
   describe('getRegisteredTools', () => {
-    it('should return all 4 Phase 1 tools', () => {
+    it('should return all registered tools', () => {
       const tools = getRegisteredTools()
-      expect(tools).toHaveLength(4)
+      expect(tools).toHaveLength(8)
     })
 
     it('should include generate_image tool', () => {
@@ -46,6 +46,34 @@ describe('tool registry', () => {
       const tool = tools.find((t) => t.name === 'convert_image')
       expect(tool).toBeDefined()
       expect(tool?.description).toContain('Convert images between formats')
+    })
+
+    it('should include generate_logo tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'generate_logo')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('Generate professional logos')
+    })
+
+    it('should include generate_icon tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'generate_icon')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('Generate icons, avatars, and stickers')
+    })
+
+    it('should include generate_product tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'generate_product')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('product photography')
+    })
+
+    it('should include generate_social_media tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'generate_social_media')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('social media')
     })
 
     it('should have inputSchema for all tools', () => {
@@ -110,16 +138,20 @@ describe('tool registry', () => {
   describe('getAllToolDefinitions', () => {
     it('should return all tool definitions', () => {
       const defs = getAllToolDefinitions()
-      expect(defs).toHaveLength(4)
+      expect(defs).toHaveLength(8)
     })
 
-    it('should include all Phase 1 tools', () => {
+    it('should include all Phase 1 and Phase 2 tools', () => {
       const defs = getAllToolDefinitions()
       const names = defs.map((d) => d.tool.name)
       expect(names).toContain('generate_image')
       expect(names).toContain('generate_image_pro')
       expect(names).toContain('edit_image')
       expect(names).toContain('convert_image')
+      expect(names).toContain('generate_logo')
+      expect(names).toContain('generate_icon')
+      expect(names).toContain('generate_product')
+      expect(names).toContain('generate_social_media')
     })
   })
 
@@ -150,6 +182,13 @@ describe('tool registry', () => {
       expect(ToolNames.EDIT_IMAGE).toBe('edit_image')
       expect(ToolNames.CONVERT_IMAGE).toBe('convert_image')
     })
+
+    it('should have Phase 2 tool names', () => {
+      expect(ToolNames.GENERATE_LOGO).toBe('generate_logo')
+      expect(ToolNames.GENERATE_ICON).toBe('generate_icon')
+      expect(ToolNames.GENERATE_PRODUCT).toBe('generate_product')
+      expect(ToolNames.GENERATE_SOCIAL_MEDIA).toBe('generate_social_media')
+    })
   })
 
   describe('isValidToolName', () => {
@@ -158,6 +197,10 @@ describe('tool registry', () => {
       expect(isValidToolName('generate_image_pro')).toBe(true)
       expect(isValidToolName('edit_image')).toBe(true)
       expect(isValidToolName('convert_image')).toBe(true)
+      expect(isValidToolName('generate_logo')).toBe(true)
+      expect(isValidToolName('generate_icon')).toBe(true)
+      expect(isValidToolName('generate_product')).toBe(true)
+      expect(isValidToolName('generate_social_media')).toBe(true)
     })
 
     it('should return false for invalid tool names', () => {

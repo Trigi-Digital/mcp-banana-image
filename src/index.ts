@@ -182,5 +182,5 @@ main().catch((error) => {
 })
 
 export { createMCPServer, MCPServerImpl } from './server/mcpServer'
-export type { GenerateImageParams, MCPServerConfig } from './types/mcp'
-export type { GeneratedImageResult } from './api/geminiClient'
+export type { GenerateImageParams, MCPServerConfig } from 'src/shared/types/mcp'
+export type { GenerationResult } from 'src/core/providers'

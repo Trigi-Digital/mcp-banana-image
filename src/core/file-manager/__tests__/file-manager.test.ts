@@ -6,9 +6,9 @@
 
 import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
+import { FILE_MANAGER_CONSTANTS, type FileManager, createFileManager } from 'src/core/file-manager'
 import { FileOperationError, InputValidationError, SecurityError } from 'src/shared/result-types'
 import { createSecurityManager } from 'src/shared/security/index'
-import { FILE_MANAGER_CONSTANTS, type FileManager, createFileManager } from '../fileManager'
 
 describe('FileManager', () => {
   let fileManager: FileManager

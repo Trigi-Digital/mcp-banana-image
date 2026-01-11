@@ -12,17 +12,17 @@ import {
 } from '@modelcontextprotocol/sdk/types.js'
 
 // Types
-import type { MCPServerConfig } from '../types/mcp'
+import type { MCPServerConfig } from 'src/shared/types/mcp'
 
-import type { PromptEnhancer } from 'src/core/prompt-enhancer'
 // Business logic
-import { type FileManager, createFileManager } from '../business/fileManager'
-import { type ImageProcessor, createImageProcessor } from '../business/imageProcessor'
-import { type ResponseBuilder, createResponseBuilder } from '../business/responseBuilder'
+import { type FileManager, createFileManager } from 'src/core/file-manager'
+import { type ImageProcessor, createImageProcessor } from 'src/core/image-processor'
+import type { PromptEnhancer } from 'src/core/prompt-enhancer'
+import { type ResponseBuilder, createResponseBuilder } from 'src/core/response-builder'
 
-// API clients
-import type { GeminiClient } from '../api/geminiClient'
-import type { GeminiTextClient } from '../api/geminiTextClient'
+// API clients (use core provider types)
+import type { ImageProvider as GeminiClient } from 'src/core/providers'
+import type { GeminiTextClient } from 'src/core/providers/gemini'
 
 // Utilities
 import { Logger } from 'src/shared/logger'
@@ -40,9 +40,13 @@ import {
 
 import { handleConvertImage } from 'src/tools/convert-image'
 import { handleEditImage } from 'src/tools/edit-image'
+import { handleGenerateIcon } from 'src/tools/generate-icon'
 // Import handler from generate-image tool module
 import { handleGenerateImage } from 'src/tools/generate-image'
 import { handleGenerateImagePro } from 'src/tools/generate-image-pro'
+import { handleGenerateLogo } from 'src/tools/generate-logo'
+import { handleGenerateProduct } from 'src/tools/generate-product'
+import { handleGenerateSocialMedia } from 'src/tools/generate-social-media'
 
 /**
  * Default MCP server configuration
@@ -212,12 +216,52 @@ export class MCPServerImpl {
       return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
     })
 
+    // Register generate_logo handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_LOGO, async (args) => {
+      const result = await handleGenerateLogo(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_icon handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_ICON, async (args) => {
+      const result = await handleGenerateIcon(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_product handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_PRODUCT, async (args) => {
+      const result = await handleGenerateProduct(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_social_media handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_SOCIAL_MEDIA, async (args) => {
+      const result = await handleGenerateSocialMedia(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
     this.logger.info('mcp-server', 'Tool handlers registered', {
       tools: [
         ToolNames.GENERATE_IMAGE,
         ToolNames.GENERATE_IMAGE_PRO,
         ToolNames.EDIT_IMAGE,
         ToolNames.CONVERT_IMAGE,
+        ToolNames.GENERATE_LOGO,
+        ToolNames.GENERATE_ICON,
+        ToolNames.GENERATE_PRODUCT,
+        ToolNames.GENERATE_SOCIAL_MEDIA,
       ],
     })
   }

@@ -200,6 +200,8 @@ class GeminiClientImpl implements ImageProvider {
       }
 
       // Construct config object for generateContent
+      // Note: For gemini-3-pro-image-preview, responseModalities is not needed
+      // as the model natively outputs images. Adding it may interfere with imageConfig.
       const imageConfig: Record<string, string> = {}
       if (params.aspectRatio) {
         imageConfig['aspectRatio'] = params.aspectRatio
@@ -208,15 +210,9 @@ class GeminiClientImpl implements ImageProvider {
         imageConfig['imageSize'] = params.imageSize
       }
 
-      const config =
-        Object.keys(imageConfig).length > 0
-          ? {
-              imageConfig,
-              responseModalities: ['IMAGE'],
-            }
-          : {
-              responseModalities: ['IMAGE'],
-            }
+      // Build config with imageConfig only when parameters are provided
+      // Per Gemini API docs, imageConfig contains aspectRatio and imageSize for native image models
+      const config = Object.keys(imageConfig).length > 0 ? { imageConfig } : undefined
 
       // Construct tools array for Google Search grounding
       const tools = params.useGoogleSearch ? [{ googleSearch: {} }] : undefined
@@ -225,7 +221,7 @@ class GeminiClientImpl implements ImageProvider {
       const rawResponse = await this.genai.models.generateContent({
         model: this.modelName,
         contents: requestContent,
-        config,
+        ...(config && { config }),
         ...(tools && { tools }),
       })
 

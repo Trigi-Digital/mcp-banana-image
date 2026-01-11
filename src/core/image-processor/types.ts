@@ -22,6 +22,26 @@ export const COMPRESSION_PRESETS = ['lossless', 'high', 'balanced', 'maximum'] a
 export type CompressionPreset = (typeof COMPRESSION_PRESETS)[number]
 
 /**
+ * File extensions for each output format
+ */
+export const FORMAT_EXTENSIONS: Record<OutputFormat, string> = {
+  png: '.png',
+  jpeg: '.jpg',
+  webp: '.webp',
+  avif: '.avif',
+}
+
+/**
+ * MIME types for each output format
+ */
+export const FORMAT_MIME_TYPES: Record<OutputFormat, string> = {
+  png: 'image/png',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  avif: 'image/avif',
+}
+
+/**
  * Options for image processing
  */
 export interface ProcessOptions {
@@ -86,6 +106,31 @@ export type ProcessErrorCode =
   | 'INVALID_OPTIONS'
 
 /**
+ * Legacy ImageProcessingOptions - backward compatibility with business/imageProcessor
+ * @deprecated Use ProcessOptions instead
+ */
+export interface ImageProcessingOptions {
+  outputFormat: OutputFormat
+  compressionPreset: CompressionPreset
+  quality?: number
+  stripMetadata: boolean
+}
+
+/**
+ * Legacy ProcessedImageResult - backward compatibility with business/imageProcessor
+ * @deprecated Use ProcessResult instead
+ */
+export interface ProcessedImageResult {
+  buffer: Buffer
+  format: OutputFormat
+  mimeType: string
+  extension: string
+  originalSize: number
+  processedSize: number
+  compressionRatio: number
+}
+
+/**
  * ImageProcessor interface
  */
 export interface ImageProcessor {
@@ -96,6 +141,18 @@ export interface ImageProcessor {
    * @returns Result containing ProcessResult or ProcessError
    */
   convert(input: Buffer, options: ProcessOptions): Promise<Result<ProcessResult, ProcessError>>
+
+  /**
+   * Legacy method - backward compatibility with business/imageProcessor
+   * @deprecated Use convert() instead
+   * @param inputBuffer - Source image buffer
+   * @param options - Legacy processing options
+   * @returns Result containing ProcessedImageResult or FileOperationError
+   */
+  processImage(
+    inputBuffer: Buffer,
+    options: ImageProcessingOptions
+  ): Promise<Result<ProcessedImageResult, ProcessError>>
 }
 
 /**

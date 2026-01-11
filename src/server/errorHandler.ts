@@ -11,7 +11,7 @@ import {
   InputValidationError,
   NetworkError,
 } from 'src/shared/result-types'
-import type { McpToolResponse } from '../types/mcp'
+import type { McpToolResponse } from 'src/shared/types/mcp'
 
 /**
  * Internal Result type for error handler wrapping

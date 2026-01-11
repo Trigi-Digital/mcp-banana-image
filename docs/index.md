@@ -19,11 +19,15 @@
 | Document | Description |
 |----------|-------------|
 | [Quick Start](./quick-start.md) | Get started in 30 seconds |
+| [Migration Guide](./migration-guide.md) | Upgrade from v1 to v2 |
 | [Architecture](./architecture.md) | System design, layers, patterns, data flow |
 | [API Reference](./api/README.md) | Tool comparison, parameter tables |
 | [Development Guide](./development-guide.md) | Setup, workflow, testing, debugging |
 | [Source Tree](./source-tree.md) | Complete file structure with descriptions |
 | [Error Reference](./troubleshooting/errors.md) | Error codes and solutions |
+| [ADR Index](./adr/README.md) | Architecture Decision Records |
+| [CONTRIBUTING](../CONTRIBUTING.md) | Contributor guidelines |
+| [CHANGELOG](../CHANGELOG.md) | Version history |
 
 ## Technology Stack
 
@@ -53,7 +57,7 @@
 | [`generate_image`](./api/generate-image.md) | Simple image generation with prompt enhancement |
 | [`generate_image_pro`](./api/generate-image-pro.md) | Full-featured generation for power users |
 | [`edit_image`](./api/edit-image.md) | Edit existing images with natural language |
-| `convert_image` | Format conversion (coming soon) |
+| [`convert_image`](./api/convert-image.md) | Format conversion without API cost |
 
 ## Environment Variables
 
@@ -134,11 +138,13 @@ npm run check:fix
 |------|-------------|--------------|
 | [index.md](./index.md) | Documentation hub | 2026-01-10 |
 | [quick-start.md](./quick-start.md) | 30-second getting started | 2026-01-10 |
+| [migration-guide.md](./migration-guide.md) | v1 to v2 migration | 2026-01-10 |
 | [architecture.md](./architecture.md) | System architecture | 2026-01-10 |
 | [api/README.md](./api/README.md) | API overview | 2026-01-10 |
 | [api/generate-image.md](./api/generate-image.md) | generate_image reference | 2026-01-10 |
 | [api/generate-image-pro.md](./api/generate-image-pro.md) | generate_image_pro reference | 2026-01-10 |
 | [api/edit-image.md](./api/edit-image.md) | edit_image reference | 2026-01-10 |
+| [api/convert-image.md](./api/convert-image.md) | convert_image reference | 2026-01-10 |
 | [troubleshooting/errors.md](./troubleshooting/errors.md) | Error reference | 2026-01-10 |
 | [development-guide.md](./development-guide.md) | Developer setup | 2026-01-05 |
 | [source-tree.md](./source-tree.md) | Code organization | 2026-01-05 |

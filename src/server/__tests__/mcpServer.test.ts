@@ -38,7 +38,7 @@ vi.mock('src/core/providers', () => {
 })
 
 // Mock the FileManager for unit tests
-vi.mock('../../business/fileManager', () => {
+vi.mock('src/core/file-manager', () => {
   return {
     createFileManager: vi.fn().mockImplementation(() => {
       return {
@@ -56,22 +56,29 @@ vi.mock('../../business/fileManager', () => {
   }
 })
 
-// Mock the ImageGenerator for unit tests
-vi.mock('../../business/imageGenerator', () => {
+// Mock the ImageProcessor for unit tests
+vi.mock('src/core/image-processor', () => {
   return {
-    createImageGenerator: vi.fn().mockImplementation(() => {
+    createImageProcessor: vi.fn().mockImplementation(() => {
       return {
-        generateImage: vi.fn().mockResolvedValue({
+        convert: vi.fn().mockResolvedValue({
           success: true,
           data: {
-            imageData: Buffer.from('mock-image-data', 'utf-8'),
+            buffer: Buffer.from('processed-image-data', 'utf-8'),
+            format: 'png',
+            size: 1024,
+          },
+        }),
+        processImage: vi.fn().mockResolvedValue({
+          success: true,
+          data: {
+            buffer: Buffer.from('processed-image-data', 'utf-8'),
+            format: 'png',
             mimeType: 'image/png',
-            metadata: {
-              model: 'gemini-3-pro-image-preview-preview',
-              prompt: 'test prompt',
-              timestamp: new Date(),
-              inputImageProvided: false,
-            },
+            extension: '.png',
+            originalSize: 2048,
+            processedSize: 1024,
+            compressionRatio: 50,
           },
         }),
       }
@@ -80,7 +87,7 @@ vi.mock('../../business/imageGenerator', () => {
 })
 
 // Mock the ResponseBuilder for unit tests
-vi.mock('../../business/responseBuilder', () => {
+vi.mock('src/core/response-builder', () => {
   return {
     createResponseBuilder: vi.fn().mockImplementation(() => {
       return {
@@ -195,21 +202,25 @@ describe('MCP Server', () => {
     expect(serverInfo.version).toBe('0.1.0')
   })
 
-  it('should register all Phase 1 tools', async () => {
+  it('should register all Phase 1 and Phase 2 tools', async () => {
     // Arrange
     const mcpServer = createMCPServer()
 
     // Act: Get tool list
     const toolsList = mcpServer.getToolsList()
 
-    // Assert: Verify that all Phase 1 tools are registered
-    expect(toolsList.tools).toHaveLength(4)
+    // Assert: Verify that all tools are registered
+    expect(toolsList.tools).toHaveLength(8)
 
     const toolNames = toolsList.tools.map((t) => t.name)
     expect(toolNames).toContain('generate_image')
     expect(toolNames).toContain('generate_image_pro')
     expect(toolNames).toContain('edit_image')
     expect(toolNames).toContain('convert_image')
+    expect(toolNames).toContain('generate_logo')
+    expect(toolNames).toContain('generate_icon')
+    expect(toolNames).toContain('generate_product')
+    expect(toolNames).toContain('generate_social_media')
 
     // Verify generate_image tool has ADR-003 compliant description
     const generateImageTool = toolsList.tools.find((t) => t.name === 'generate_image')

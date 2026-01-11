@@ -33,7 +33,7 @@ vi.mock('node:fs/promises', () => {
 })
 
 // Mock the FileManager
-vi.mock('src/business/fileManager', () => {
+vi.mock('src/core/file-manager', () => {
   return {
     createFileManager: vi.fn().mockImplementation(() => {
       return {
@@ -56,7 +56,7 @@ vi.mock('src/business/fileManager', () => {
 })
 
 // Mock the ResponseBuilder
-vi.mock('src/business/responseBuilder', () => {
+vi.mock('src/core/response-builder', () => {
   return {
     createResponseBuilder: vi.fn().mockImplementation(() => {
       return {

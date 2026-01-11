@@ -207,6 +207,8 @@ All inputs validated before processing:
 
 ## Tool organization (ADR-002)
 
+> For the complete list of Architecture Decision Records, see [docs/adr/](./adr/README.md).
+
 Each tool follows a standard file structure:
 
 ```

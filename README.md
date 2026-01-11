@@ -34,6 +34,7 @@
   <a href="#installation">Installation</a> •
   <a href="#usage">Usage</a> •
   <a href="#api-reference">API</a> •
+  <a href="./docs/migration-guide.md">Migration Guide</a> •
   <a href="#docker-deployment">Docker</a> •
   <a href="#troubleshooting">Troubleshooting</a>
 </p>
@@ -335,6 +336,11 @@ npm run check:all
 ## License
 
 MIT
+
+## Contributing
+
+We welcome contributions! Please read our [Contributing Guide](./CONTRIBUTING.md)
+for guidelines on how to submit changes.
 
 ---
 

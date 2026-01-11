@@ -1,4 +1,4 @@
-import type { AspectRatio, GenerateImageParams } from 'src/types/mcp'
+import type { AspectRatio, GenerateImageParams } from 'src/shared/types/mcp'
 import { describe, expect, it } from 'vitest'
 import {
   validateBase64Image,

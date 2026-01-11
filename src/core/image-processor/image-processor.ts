@@ -12,14 +12,16 @@ import sharp from 'sharp'
 import { BaseError, Err, Ok, type Result } from 'src/shared/result-types'
 import type {
   CompressionPreset,
+  ImageProcessingOptions,
   ImageProcessor,
   ImageProcessorConfig,
   ProcessErrorCode,
   ProcessOptions,
   ProcessResult,
   ProcessedImageMetadata,
+  ProcessedImageResult,
 } from './types'
-import { COMPRESSION_PRESETS, OUTPUT_FORMATS } from './types'
+import { COMPRESSION_PRESETS, FORMAT_EXTENSIONS, FORMAT_MIME_TYPES, OUTPUT_FORMATS } from './types'
 
 /**
  * ProcessError - Error class for image processing failures
@@ -352,6 +354,53 @@ class ImageProcessorImpl implements ImageProcessor {
         true // retryable
       )
     )
+  }
+
+  /**
+   * Legacy method - backward compatibility with business/imageProcessor
+   * @deprecated Use convert() instead
+   */
+  async processImage(
+    inputBuffer: Buffer,
+    options: ImageProcessingOptions
+  ): Promise<Result<ProcessedImageResult, ProcessError>> {
+    const originalSize = inputBuffer.length
+
+    // Map legacy options to new options - only include defined values
+    const newOptions: ProcessOptions = {
+      outputFormat: options.outputFormat,
+      compressionPreset: options.compressionPreset,
+      stripMetadata: options.stripMetadata,
+    }
+
+    // Only add quality if defined (exactOptionalPropertyTypes compliance)
+    if (options.quality !== undefined) {
+      newOptions.quality = options.quality
+    }
+
+    // Use the new convert method
+    const result = await this.convert(inputBuffer, newOptions)
+
+    if (!result.success) {
+      return result
+    }
+
+    // Map new result to legacy result format
+    const processedSize = result.data.size
+    const compressionRatio =
+      originalSize > 0 ? Math.round((1 - processedSize / originalSize) * 100) : 0
+
+    const legacyResult: ProcessedImageResult = {
+      buffer: result.data.buffer,
+      format: result.data.format,
+      mimeType: FORMAT_MIME_TYPES[result.data.format],
+      extension: FORMAT_EXTENSIONS[result.data.format],
+      originalSize,
+      processedSize,
+      compressionRatio,
+    }
+
+    return Ok(legacyResult)
   }
 }
 

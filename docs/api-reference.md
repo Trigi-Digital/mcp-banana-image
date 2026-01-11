@@ -119,7 +119,7 @@ For detailed documentation, see [edit_image API reference](./api/edit-image.md).
 | Create with specific settings | `generate_image_pro` | Full control over resolution, format, quality |
 | Modify existing image | `edit_image` | Preserves original context, AI-powered edits |
 | Remove/add objects | `edit_image` | Natural language object manipulation |
-| Format conversion only | `convert_image` | No AI needed, fast (coming soon) |
+| Format conversion only | `convert_image` | No AI needed, fast local processing |
 
 ---
 

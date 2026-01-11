@@ -9,8 +9,8 @@ import {
   InputValidationError,
   NetworkError,
 } from 'src/shared/result-types'
+import type { McpToolResponse } from 'src/shared/types/mcp'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { McpToolResponse } from '../../types/mcp'
 import { ErrorHandler } from '../errorHandler'
 
 // Mock the logger
