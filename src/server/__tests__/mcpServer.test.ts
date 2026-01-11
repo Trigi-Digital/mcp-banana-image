@@ -202,7 +202,7 @@ describe('MCP Server', () => {
     expect(serverInfo.version).toBe('0.1.0')
   })
 
-  it('should register all Phase 1 and Phase 2 tools', async () => {
+  it('should register all Phase 1, Phase 2 and Phase 3 tools', async () => {
     // Arrange
     const mcpServer = createMCPServer()
 
@@ -210,7 +210,7 @@ describe('MCP Server', () => {
     const toolsList = mcpServer.getToolsList()
 
     // Assert: Verify that all tools are registered
-    expect(toolsList.tools).toHaveLength(10)
+    expect(toolsList.tools).toHaveLength(11)
 
     const toolNames = toolsList.tools.map((t) => t.name)
     expect(toolNames).toContain('generate_image')
@@ -223,6 +223,7 @@ describe('MCP Server', () => {
     expect(toolNames).toContain('generate_social_media')
     expect(toolNames).toContain('generate_ugc')
     expect(toolNames).toContain('remove_background')
+    expect(toolNames).toContain('analyze_image')
 
     // Verify generate_image tool has ADR-003 compliant description
     const generateImageTool = toolsList.tools.find((t) => t.name === 'generate_image')

@@ -17,7 +17,7 @@ describe('tool registry', () => {
   describe('getRegisteredTools', () => {
     it('should return all registered tools', () => {
       const tools = getRegisteredTools()
-      expect(tools).toHaveLength(10)
+      expect(tools).toHaveLength(11)
     })
 
     it('should include generate_image tool', () => {
@@ -90,6 +90,13 @@ describe('tool registry', () => {
       expect(tool?.description).toContain('Remove backgrounds')
     })
 
+    it('should include analyze_image tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'analyze_image')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('Analyze images')
+    })
+
     it('should have inputSchema for all tools', () => {
       const tools = getRegisteredTools()
       for (const tool of tools) {
@@ -152,10 +159,10 @@ describe('tool registry', () => {
   describe('getAllToolDefinitions', () => {
     it('should return all tool definitions', () => {
       const defs = getAllToolDefinitions()
-      expect(defs).toHaveLength(10)
+      expect(defs).toHaveLength(11)
     })
 
-    it('should include all Phase 1 and Phase 2 tools', () => {
+    it('should include all Phase 1, Phase 2 and Phase 3 tools', () => {
       const defs = getAllToolDefinitions()
       const names = defs.map((d) => d.tool.name)
       expect(names).toContain('generate_image')
@@ -168,6 +175,7 @@ describe('tool registry', () => {
       expect(names).toContain('generate_social_media')
       expect(names).toContain('generate_ugc')
       expect(names).toContain('remove_background')
+      expect(names).toContain('analyze_image')
     })
   })
 
@@ -209,6 +217,7 @@ describe('tool registry', () => {
 
     it('should have Phase 3 tool names', () => {
       expect(ToolNames.REMOVE_BACKGROUND).toBe('remove_background')
+      expect(ToolNames.ANALYZE_IMAGE).toBe('analyze_image')
     })
   })
 
@@ -224,6 +233,7 @@ describe('tool registry', () => {
       expect(isValidToolName('generate_social_media')).toBe(true)
       expect(isValidToolName('generate_ugc')).toBe(true)
       expect(isValidToolName('remove_background')).toBe(true)
+      expect(isValidToolName('analyze_image')).toBe(true)
     })
 
     it('should return false for invalid tool names', () => {

@@ -30,6 +30,7 @@ import { generateProductSchema } from './generate-product/schema'
 import { generateSocialMediaSchema } from './generate-social-media/schema'
 import { generateUgcSchema } from './generate-ugc/schema'
 import { removeBackgroundSchema } from './remove-background/schema'
+import { analyzeImageSchema } from './analyze-image/schema'
 
 // Tool description configurations following ADR-003
 const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
@@ -194,6 +195,23 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
       { scenario: 'Format conversion without background removal', alternative: 'convert_image' },
     ],
     example: "remove_background imagePath='/path/to/product.jpg'",
+  },
+  [ToolNames.ANALYZE_IMAGE]: {
+    useCase:
+      'Analyze images using AI vision to generate descriptions, alt-text, tags, or detailed semantic analysis.',
+    whenToUse: [
+      'Generating accessible alt-text for images',
+      'Creating image descriptions for content management',
+      'Auto-tagging images for organization and search',
+      'Getting detailed semantic analysis of image content',
+      'Extracting text from images (OCR)',
+    ],
+    notFor: [
+      { scenario: 'Generating new images', alternative: 'generate_image' },
+      { scenario: 'Editing or modifying images', alternative: 'edit_image' },
+      { scenario: 'Removing backgrounds', alternative: 'remove_background' },
+    ],
+    example: "analyze_image imagePath='/path/to/photo.jpg' analysisType='description'",
   },
 }
 
@@ -429,6 +447,29 @@ const removeBackgroundHandler: ToolHandler = async () => {
 }
 
 /**
+ * Placeholder handler for analyze_image.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const analyzeImageHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
+
+/**
  * Internal tool registry
  */
 const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
@@ -596,6 +637,23 @@ const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
       handler: removeBackgroundHandler,
       metadata: {
         category: 'editing',
+        phase: 3,
+        experimental: false,
+        addedInVersion: '1.3.0',
+      },
+    },
+  ],
+  [
+    ToolNames.ANALYZE_IMAGE,
+    {
+      tool: {
+        name: ToolNames.ANALYZE_IMAGE,
+        description: buildToolDescription(toolDescriptions[ToolNames.ANALYZE_IMAGE]),
+        inputSchema: zodToMcpInputSchema(analyzeImageSchema, 'AnalyzeImageInput'),
+      },
+      handler: analyzeImageHandler,
+      metadata: {
+        category: 'utility',
         phase: 3,
         experimental: false,
         addedInVersion: '1.3.0',

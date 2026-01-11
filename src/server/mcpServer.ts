@@ -49,6 +49,7 @@ import { handleGenerateProduct } from 'src/tools/generate-product'
 import { handleGenerateSocialMedia } from 'src/tools/generate-social-media'
 import { handleGenerateUgc } from 'src/tools/generate-ugc'
 import { handleRemoveBackground } from 'src/tools/remove-background'
+import { handleAnalyzeImage } from 'src/tools/analyze-image'
 
 /**
  * Default MCP server configuration
@@ -272,6 +273,15 @@ export class MCPServerImpl {
       return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
     })
 
+    // Register analyze_image handler using the handler module
+    registerToolHandler(ToolNames.ANALYZE_IMAGE, async (args) => {
+      const result = await handleAnalyzeImage(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
     this.logger.info('mcp-server', 'Tool handlers registered', {
       tools: [
         ToolNames.GENERATE_IMAGE,
@@ -284,6 +294,7 @@ export class MCPServerImpl {
         ToolNames.GENERATE_SOCIAL_MEDIA,
         ToolNames.GENERATE_UGC,
         ToolNames.REMOVE_BACKGROUND,
+        ToolNames.ANALYZE_IMAGE,
       ],
     })
   }

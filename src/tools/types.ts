@@ -63,6 +63,7 @@ export const ToolNames = {
   GENERATE_SOCIAL_MEDIA: 'generate_social_media',
   GENERATE_UGC: 'generate_ugc',
   REMOVE_BACKGROUND: 'remove_background',
+  ANALYZE_IMAGE: 'analyze_image',
 } as const
 
 /**
