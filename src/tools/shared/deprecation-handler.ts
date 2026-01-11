@@ -79,6 +79,8 @@ export const toolDeprecations: Record<string, DeprecationConfig[]> = {
   generate_icon: [],
   generate_product: [],
   generate_social_media: [],
+  generate_ugc: [],
+  remove_background: [],
 }
 
 /**

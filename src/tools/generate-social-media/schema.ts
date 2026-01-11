@@ -37,6 +37,8 @@ export const PLATFORM_ALIASES: Record<string, SocialMediaPlatform> = {
   instagram: 'instagram-post',
   'ig-story': 'instagram-story',
   'insta-story': 'instagram-story',
+  story: 'instagram-story',
+  stories: 'instagram-story',
   'ig-reel': 'instagram-reel',
   'insta-reel': 'instagram-reel',
   reel: 'instagram-reel',
@@ -129,7 +131,11 @@ export const PLATFORM_SETTINGS: Record<SocialMediaPlatform, PlatformSettings> = 
   twitter: {
     aspectRatio: '16:9',
     style: 'professional',
-    promptAdditions: ['Clean horizontal layout', 'Text-friendly composition', 'Twitter card format'],
+    promptAdditions: [
+      'Clean horizontal layout',
+      'Text-friendly composition',
+      'Twitter card format',
+    ],
   },
   linkedin: {
     aspectRatio: '1.91:1',
@@ -144,7 +150,11 @@ export const PLATFORM_SETTINGS: Record<SocialMediaPlatform, PlatformSettings> = 
   pinterest: {
     aspectRatio: '2:3',
     style: 'vertical and inspiring',
-    promptAdditions: ['Tall vertical format', 'Pinterest aesthetic', 'Inspirational and save-worthy'],
+    promptAdditions: [
+      'Tall vertical format',
+      'Pinterest aesthetic',
+      'Inspirational and save-worthy',
+    ],
   },
 }
 

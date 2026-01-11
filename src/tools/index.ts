@@ -28,6 +28,8 @@ import { generateImageSchema } from './generate-image/schema'
 import { generateLogoSchema } from './generate-logo/schema'
 import { generateProductSchema } from './generate-product/schema'
 import { generateSocialMediaSchema } from './generate-social-media/schema'
+import { generateUgcSchema } from './generate-ugc/schema'
+import { removeBackgroundSchema } from './remove-background/schema'
 
 // Tool description configurations following ADR-003
 const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
@@ -157,6 +159,41 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
       { scenario: 'Editing existing social media images', alternative: 'edit_image' },
     ],
     example: "generate_social_media content='summer sale announcement' platform='instagram-post'",
+  },
+  [ToolNames.GENERATE_UGC]: {
+    useCase:
+      'Generate authentic user-generated content style images that look natural, relatable, and not AI-generated.',
+    whenToUse: [
+      'Creating UGC-style content for marketing campaigns',
+      'Need authentic, smartphone-quality aesthetic',
+      'Want relatable, casual content that connects with audiences',
+      'Creating unboxing, lifestyle, review, or testimonial-style visuals',
+      'Need diverse, realistic scenarios (home, cafe, gym, outdoor, etc.)',
+    ],
+    notFor: [
+      { scenario: 'Polished product photography', alternative: 'generate_product' },
+      { scenario: 'Professional social media graphics', alternative: 'generate_social_media' },
+      { scenario: 'Logos or branding assets', alternative: 'generate_logo' },
+      { scenario: 'Editing existing UGC images', alternative: 'edit_image' },
+    ],
+    example:
+      "generate_ugc description='person enjoying morning coffee' scenario='lifestyle' setting='home'",
+  },
+  [ToolNames.REMOVE_BACKGROUND]: {
+    useCase:
+      'Remove backgrounds from images to create transparent PNGs for product shots, portraits, and design assets.',
+    whenToUse: [
+      'Creating transparent product images for e-commerce',
+      'Removing backgrounds from portraits or headshots',
+      'Preparing images for compositing or design work',
+      'Converting product photos to transparent PNGs',
+    ],
+    notFor: [
+      { scenario: 'Adding new backgrounds to images', alternative: 'edit_image' },
+      { scenario: 'General image editing', alternative: 'edit_image' },
+      { scenario: 'Format conversion without background removal', alternative: 'convert_image' },
+    ],
+    example: "remove_background imagePath='/path/to/product.jpg'",
   },
 }
 
@@ -346,6 +383,52 @@ const generateSocialMediaHandler: ToolHandler = async () => {
 }
 
 /**
+ * Placeholder handler for generate_ugc.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const generateUgcHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
+
+/**
+ * Placeholder handler for remove_background.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const removeBackgroundHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
+
+/**
  * Internal tool registry
  */
 const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
@@ -482,6 +565,40 @@ const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
         phase: 2,
         experimental: false,
         addedInVersion: '1.2.0',
+      },
+    },
+  ],
+  [
+    ToolNames.GENERATE_UGC,
+    {
+      tool: {
+        name: ToolNames.GENERATE_UGC,
+        description: buildToolDescription(toolDescriptions[ToolNames.GENERATE_UGC]),
+        inputSchema: zodToMcpInputSchema(generateUgcSchema, 'GenerateUgcInput'),
+      },
+      handler: generateUgcHandler,
+      metadata: {
+        category: 'generation',
+        phase: 2,
+        experimental: false,
+        addedInVersion: '1.2.0',
+      },
+    },
+  ],
+  [
+    ToolNames.REMOVE_BACKGROUND,
+    {
+      tool: {
+        name: ToolNames.REMOVE_BACKGROUND,
+        description: buildToolDescription(toolDescriptions[ToolNames.REMOVE_BACKGROUND]),
+        inputSchema: zodToMcpInputSchema(removeBackgroundSchema, 'RemoveBackgroundInput'),
+      },
+      handler: removeBackgroundHandler,
+      metadata: {
+        category: 'editing',
+        phase: 3,
+        experimental: false,
+        addedInVersion: '1.3.0',
       },
     },
   ],

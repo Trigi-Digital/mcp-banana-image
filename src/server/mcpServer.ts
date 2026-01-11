@@ -47,6 +47,8 @@ import { handleGenerateImagePro } from 'src/tools/generate-image-pro'
 import { handleGenerateLogo } from 'src/tools/generate-logo'
 import { handleGenerateProduct } from 'src/tools/generate-product'
 import { handleGenerateSocialMedia } from 'src/tools/generate-social-media'
+import { handleGenerateUgc } from 'src/tools/generate-ugc'
+import { handleRemoveBackground } from 'src/tools/remove-background'
 
 /**
  * Default MCP server configuration
@@ -252,6 +254,24 @@ export class MCPServerImpl {
       return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
     })
 
+    // Register generate_ugc handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_UGC, async (args) => {
+      const result = await handleGenerateUgc(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register remove_background handler using the handler module
+    registerToolHandler(ToolNames.REMOVE_BACKGROUND, async (args) => {
+      const result = await handleRemoveBackground(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
     this.logger.info('mcp-server', 'Tool handlers registered', {
       tools: [
         ToolNames.GENERATE_IMAGE,
@@ -262,6 +282,8 @@ export class MCPServerImpl {
         ToolNames.GENERATE_ICON,
         ToolNames.GENERATE_PRODUCT,
         ToolNames.GENERATE_SOCIAL_MEDIA,
+        ToolNames.GENERATE_UGC,
+        ToolNames.REMOVE_BACKGROUND,
       ],
     })
   }

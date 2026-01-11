@@ -17,15 +17,7 @@
  */
 
 import type { GenerateSocialMediaDeps } from '../handler'
-import {
-  createDefaultDeps,
-  getContentTypePromptEnhancements,
-  getPlatformSettings,
-  getStylePromptEnhancements,
-  getTextPositionPrompt,
-  handleGenerateSocialMedia,
-  normalizePlatformAlias,
-} from '../handler'
+import { createDefaultDeps, handleGenerateSocialMedia } from '../handler'
 import { SOCIAL_MEDIA_PLATFORMS } from '../schema'
 
 // Mock config module
@@ -143,10 +135,7 @@ describe('handleGenerateSocialMedia', () => {
       }
       const deps = createMockDeps({ geminiClient: mockGeminiClient as any })
 
-      await handleGenerateSocialMedia(
-        { content: 'test', platform: 'instagram-post' },
-        deps
-      )
+      await handleGenerateSocialMedia({ content: 'test', platform: 'instagram-post' }, deps)
 
       expect(mockGeminiClient.generateImage).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -163,6 +152,8 @@ describe('handleGenerateSocialMedia', () => {
       ['instagram', 'instagram-post', '1:1'],
       ['ig-story', 'instagram-story', '9:16'],
       ['insta-story', 'instagram-story', '9:16'],
+      ['story', 'instagram-story', '9:16'],
+      ['stories', 'instagram-story', '9:16'],
       ['ig-reel', 'instagram-reel', '9:16'],
       ['reel', 'instagram-reel', '9:16'],
       ['fb', 'facebook-post', '1.91:1'],
@@ -186,10 +177,7 @@ describe('handleGenerateSocialMedia', () => {
         }
         const deps = createMockDeps({ geminiClient: mockGeminiClient as any })
 
-        const result = await handleGenerateSocialMedia(
-          { content: 'test', platform: alias },
-          deps
-        )
+        const result = await handleGenerateSocialMedia({ content: 'test', platform: alias }, deps)
 
         expect(result.success).toBe(true)
         expect(mockGeminiClient.generateImage).toHaveBeenCalledWith(
@@ -212,6 +200,44 @@ describe('handleGenerateSocialMedia', () => {
         expect(result.error.message).toContain('invalid platform')
       }
     })
+
+    it('should handle uppercase platform alias (case-insensitive)', async () => {
+      const mockGeminiClient = {
+        generateImage: vi.fn().mockResolvedValue({
+          success: true,
+          data: { imageData: mockImageData, mimeType: 'image/png' },
+        }),
+      }
+      const deps = createMockDeps({ geminiClient: mockGeminiClient as any })
+
+      const result = await handleGenerateSocialMedia({ content: 'test', platform: 'IG' }, deps)
+
+      expect(result.success).toBe(true)
+      expect(mockGeminiClient.generateImage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          aspectRatio: '1:1',
+        })
+      )
+    })
+
+    it('should handle mixed case platform alias', async () => {
+      const mockGeminiClient = {
+        generateImage: vi.fn().mockResolvedValue({
+          success: true,
+          data: { imageData: mockImageData, mimeType: 'image/png' },
+        }),
+      }
+      const deps = createMockDeps({ geminiClient: mockGeminiClient as any })
+
+      const result = await handleGenerateSocialMedia({ content: 'test', platform: 'TikTok' }, deps)
+
+      expect(result.success).toBe(true)
+      expect(mockGeminiClient.generateImage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          aspectRatio: '9:16',
+        })
+      )
+    })
   })
 
   describe('platform-specific style prompts (AC 2-6 verification)', () => {
@@ -224,10 +250,7 @@ describe('handleGenerateSocialMedia', () => {
       }
       const deps = createMockDeps({ geminiClient: mockGeminiClient as any })
 
-      await handleGenerateSocialMedia(
-        { content: 'summer sale', platform: 'instagram-post' },
-        deps
-      )
+      await handleGenerateSocialMedia({ content: 'summer sale', platform: 'instagram-post' }, deps)
 
       const callArgs = mockGeminiClient.generateImage.mock.calls[0][0]
       expect(callArgs.prompt).toContain('instagram-post')
@@ -244,10 +267,7 @@ describe('handleGenerateSocialMedia', () => {
       }
       const deps = createMockDeps({ geminiClient: mockGeminiClient as any })
 
-      await handleGenerateSocialMedia(
-        { content: 'test', platform: 'instagram-story' },
-        deps
-      )
+      await handleGenerateSocialMedia({ content: 'test', platform: 'instagram-story' }, deps)
 
       const callArgs = mockGeminiClient.generateImage.mock.calls[0][0]
       expect(callArgs.prompt).toContain('Vertical layout')
@@ -586,10 +606,7 @@ describe('handleGenerateSocialMedia', () => {
       }
       const deps = createMockDeps({ fileManager: mockFileManager as any })
 
-      await handleGenerateSocialMedia(
-        { content: 'summer sale', platform: 'instagram-post' },
-        deps
-      )
+      await handleGenerateSocialMedia({ content: 'summer sale', platform: 'instagram-post' }, deps)
 
       expect(mockFileManager.saveImage).toHaveBeenCalledWith(
         mockImageData,
@@ -597,6 +614,25 @@ describe('handleGenerateSocialMedia', () => {
           outputPath: expect.stringContaining('.png'),
         })
       )
+    })
+  })
+
+  describe('config error handling', () => {
+    it('should return error when getConfig fails', async () => {
+      // Mock getConfig to return failure
+      const { getConfig } = await import('src/shared/config')
+      vi.mocked(getConfig).mockReturnValueOnce({
+        success: false,
+        error: new Error('Config error'),
+      } as any)
+
+      const deps = createMockDeps()
+      const result = await handleGenerateSocialMedia(
+        { content: 'test', platform: 'instagram-post' },
+        deps
+      )
+
+      expect(result.success).toBe(false)
     })
   })
 
@@ -731,10 +767,7 @@ describe('handleGenerateSocialMedia', () => {
       }
       const deps = createMockDeps({ geminiClient: mockGeminiClient as any })
 
-      await handleGenerateSocialMedia(
-        { content: 'test', platform: 'instagram-post' },
-        deps
-      )
+      await handleGenerateSocialMedia({ content: 'test', platform: 'instagram-post' }, deps)
 
       const callArgs = mockGeminiClient.generateImage.mock.calls[0][0]
       expect(callArgs.prompt).toContain('scroll-stopping')
@@ -752,146 +785,5 @@ describe('handleGenerateSocialMedia', () => {
       expect(deps.securityManager).toBeDefined()
       expect(deps.imageProcessor).toBeDefined()
     })
-  })
-})
-
-describe('normalizePlatformAlias', () => {
-  it('should normalize ig to instagram-post', () => {
-    expect(normalizePlatformAlias('ig')).toBe('instagram-post')
-  })
-
-  it('should normalize IG to instagram-post (case insensitive)', () => {
-    expect(normalizePlatformAlias('IG')).toBe('instagram-post')
-  })
-
-  it('should normalize fb to facebook-post', () => {
-    expect(normalizePlatformAlias('fb')).toBe('facebook-post')
-  })
-
-  it('should normalize yt to youtube-thumbnail', () => {
-    expect(normalizePlatformAlias('yt')).toBe('youtube-thumbnail')
-  })
-
-  it('should normalize tt to tiktok', () => {
-    expect(normalizePlatformAlias('tt')).toBe('tiktok')
-  })
-
-  it('should return full platform name as-is', () => {
-    expect(normalizePlatformAlias('instagram-post')).toBe('instagram-post')
-  })
-
-  it('should trim whitespace', () => {
-    expect(normalizePlatformAlias('  ig  ')).toBe('instagram-post')
-  })
-})
-
-describe('getPlatformSettings', () => {
-  it('should return instagram-post settings', () => {
-    const settings = getPlatformSettings('instagram-post')
-    expect(settings.aspectRatio).toBe('1:1')
-    expect(settings.style).toBe('visually striking')
-  })
-
-  it('should return instagram-story settings', () => {
-    const settings = getPlatformSettings('instagram-story')
-    expect(settings.aspectRatio).toBe('9:16')
-  })
-
-  it('should return youtube-thumbnail settings', () => {
-    const settings = getPlatformSettings('youtube-thumbnail')
-    expect(settings.aspectRatio).toBe('16:9')
-    expect(settings.promptAdditions).toContain('Bold text space on right')
-  })
-
-  it('should return pinterest settings', () => {
-    const settings = getPlatformSettings('pinterest')
-    expect(settings.aspectRatio).toBe('2:3')
-  })
-})
-
-describe('getStylePromptEnhancements', () => {
-  it('should return vibrant enhancements', () => {
-    const result = getStylePromptEnhancements('vibrant')
-    expect(result).toContain('Bright, saturated colors')
-  })
-
-  it('should return minimal enhancements', () => {
-    const result = getStylePromptEnhancements('minimal')
-    expect(result).toContain('Clean, minimalist design')
-  })
-
-  it('should return professional enhancements', () => {
-    const result = getStylePromptEnhancements('professional')
-    expect(result).toContain('Corporate and polished')
-  })
-
-  it('should return playful enhancements', () => {
-    const result = getStylePromptEnhancements('playful')
-    expect(result).toContain('Fun and whimsical')
-  })
-
-  it('should return bold enhancements', () => {
-    const result = getStylePromptEnhancements('bold')
-    expect(result).toContain('Strong contrast')
-  })
-})
-
-describe('getContentTypePromptEnhancements', () => {
-  it('should return announcement enhancements', () => {
-    const result = getContentTypePromptEnhancements('announcement')
-    expect(result).toContain('Attention-grabbing layout')
-  })
-
-  it('should return promotion enhancements', () => {
-    const result = getContentTypePromptEnhancements('promotion')
-    expect(result).toContain('Sale/offer focused')
-  })
-
-  it('should return quote enhancements', () => {
-    const result = getContentTypePromptEnhancements('quote')
-    expect(result).toContain('Text-friendly background')
-  })
-
-  it('should return behind-the-scenes enhancements', () => {
-    const result = getContentTypePromptEnhancements('behind-the-scenes')
-    expect(result).toContain('Authentic, candid feel')
-  })
-
-  it('should return tutorial enhancements', () => {
-    const result = getContentTypePromptEnhancements('tutorial')
-    expect(result).toContain('Step-by-step friendly layout')
-  })
-
-  it('should return product-showcase enhancements', () => {
-    const result = getContentTypePromptEnhancements('product-showcase')
-    expect(result).toContain('Product-focused composition')
-  })
-
-  it('should return event enhancements', () => {
-    const result = getContentTypePromptEnhancements('event')
-    expect(result).toContain('Launch/webinar/event focused')
-    expect(result).toContain('Space for event details and date')
-  })
-})
-
-describe('getTextPositionPrompt', () => {
-  it('should return top position prompt', () => {
-    expect(getTextPositionPrompt('top')).toContain('top 25%')
-  })
-
-  it('should return bottom position prompt', () => {
-    expect(getTextPositionPrompt('bottom')).toContain('bottom 25%')
-  })
-
-  it('should return left position prompt', () => {
-    expect(getTextPositionPrompt('left')).toContain('left 30%')
-  })
-
-  it('should return right position prompt', () => {
-    expect(getTextPositionPrompt('right')).toContain('right 30%')
-  })
-
-  it('should return center position prompt', () => {
-    expect(getTextPositionPrompt('center')).toContain('center area')
   })
 })

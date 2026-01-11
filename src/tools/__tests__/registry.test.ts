@@ -17,7 +17,7 @@ describe('tool registry', () => {
   describe('getRegisteredTools', () => {
     it('should return all registered tools', () => {
       const tools = getRegisteredTools()
-      expect(tools).toHaveLength(8)
+      expect(tools).toHaveLength(10)
     })
 
     it('should include generate_image tool', () => {
@@ -74,6 +74,20 @@ describe('tool registry', () => {
       const tool = tools.find((t) => t.name === 'generate_social_media')
       expect(tool).toBeDefined()
       expect(tool?.description).toContain('social media')
+    })
+
+    it('should include generate_ugc tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'generate_ugc')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('user-generated content')
+    })
+
+    it('should include remove_background tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'remove_background')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('Remove backgrounds')
     })
 
     it('should have inputSchema for all tools', () => {
@@ -138,7 +152,7 @@ describe('tool registry', () => {
   describe('getAllToolDefinitions', () => {
     it('should return all tool definitions', () => {
       const defs = getAllToolDefinitions()
-      expect(defs).toHaveLength(8)
+      expect(defs).toHaveLength(10)
     })
 
     it('should include all Phase 1 and Phase 2 tools', () => {
@@ -152,6 +166,8 @@ describe('tool registry', () => {
       expect(names).toContain('generate_icon')
       expect(names).toContain('generate_product')
       expect(names).toContain('generate_social_media')
+      expect(names).toContain('generate_ugc')
+      expect(names).toContain('remove_background')
     })
   })
 
@@ -188,6 +204,11 @@ describe('tool registry', () => {
       expect(ToolNames.GENERATE_ICON).toBe('generate_icon')
       expect(ToolNames.GENERATE_PRODUCT).toBe('generate_product')
       expect(ToolNames.GENERATE_SOCIAL_MEDIA).toBe('generate_social_media')
+      expect(ToolNames.GENERATE_UGC).toBe('generate_ugc')
+    })
+
+    it('should have Phase 3 tool names', () => {
+      expect(ToolNames.REMOVE_BACKGROUND).toBe('remove_background')
     })
   })
 
@@ -201,6 +222,8 @@ describe('tool registry', () => {
       expect(isValidToolName('generate_icon')).toBe(true)
       expect(isValidToolName('generate_product')).toBe(true)
       expect(isValidToolName('generate_social_media')).toBe(true)
+      expect(isValidToolName('generate_ugc')).toBe(true)
+      expect(isValidToolName('remove_background')).toBe(true)
     })
 
     it('should return false for invalid tool names', () => {

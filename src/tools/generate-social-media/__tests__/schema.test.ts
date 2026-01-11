@@ -272,13 +272,7 @@ describe('generateSocialMediaSchema', () => {
     })
 
     it('should export SOCIAL_MEDIA_STYLES array with 5 styles', () => {
-      expect(SOCIAL_MEDIA_STYLES).toEqual([
-        'vibrant',
-        'minimal',
-        'professional',
-        'playful',
-        'bold',
-      ])
+      expect(SOCIAL_MEDIA_STYLES).toEqual(['vibrant', 'minimal', 'professional', 'playful', 'bold'])
       expect(SOCIAL_MEDIA_STYLES.length).toBe(5)
     })
 
@@ -312,6 +306,8 @@ describe('generateSocialMediaSchema', () => {
       expect(PLATFORM_ALIASES['instagram']).toBe('instagram-post')
       expect(PLATFORM_ALIASES['ig-story']).toBe('instagram-story')
       expect(PLATFORM_ALIASES['insta-story']).toBe('instagram-story')
+      expect(PLATFORM_ALIASES['story']).toBe('instagram-story')
+      expect(PLATFORM_ALIASES['stories']).toBe('instagram-story')
       expect(PLATFORM_ALIASES['ig-reel']).toBe('instagram-reel')
       expect(PLATFORM_ALIASES['insta-reel']).toBe('instagram-reel')
       expect(PLATFORM_ALIASES['reel']).toBe('instagram-reel')

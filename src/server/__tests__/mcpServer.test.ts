@@ -210,7 +210,7 @@ describe('MCP Server', () => {
     const toolsList = mcpServer.getToolsList()
 
     // Assert: Verify that all tools are registered
-    expect(toolsList.tools).toHaveLength(8)
+    expect(toolsList.tools).toHaveLength(10)
 
     const toolNames = toolsList.tools.map((t) => t.name)
     expect(toolNames).toContain('generate_image')
@@ -221,6 +221,8 @@ describe('MCP Server', () => {
     expect(toolNames).toContain('generate_icon')
     expect(toolNames).toContain('generate_product')
     expect(toolNames).toContain('generate_social_media')
+    expect(toolNames).toContain('generate_ugc')
+    expect(toolNames).toContain('remove_background')
 
     // Verify generate_image tool has ADR-003 compliant description
     const generateImageTool = toolsList.tools.find((t) => t.name === 'generate_image')

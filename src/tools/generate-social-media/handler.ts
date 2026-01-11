@@ -324,12 +324,10 @@ async function initializeClients(
 /**
  * Validates that the normalized platform is a valid platform
  */
-function validatePlatform(
-  platform: string
-): Result<SocialMediaPlatform, InputValidationError> {
+function validatePlatform(platform: string): Result<SocialMediaPlatform, InputValidationError> {
   const normalized = normalizePlatformAlias(platform)
 
-  if (!SOCIAL_MEDIA_PLATFORMS.includes(normalized)) {
+  if (!SOCIAL_MEDIA_PLATFORMS.includes(normalized as SocialMediaPlatform)) {
     return Err(
       new InputValidationError(
         `Social media generation failed: invalid platform "${platform}". ` +
@@ -339,7 +337,7 @@ function validatePlatform(
     )
   }
 
-  return Ok(normalized)
+  return Ok(normalized as SocialMediaPlatform)
 }
 
 /**
