@@ -17,7 +17,7 @@ describe('tool registry', () => {
   describe('getRegisteredTools', () => {
     it('should return all registered tools', () => {
       const tools = getRegisteredTools()
-      expect(tools).toHaveLength(14)
+      expect(tools).toHaveLength(15)
     })
 
     it('should include generate_image tool', () => {
@@ -118,6 +118,13 @@ describe('tool registry', () => {
       expect(tool?.description).toContain('character')
     })
 
+    it('should include style_transfer tool', () => {
+      const tools = getRegisteredTools()
+      const tool = tools.find((t) => t.name === 'style_transfer')
+      expect(tool).toBeDefined()
+      expect(tool?.description).toContain('style')
+    })
+
     it('should have inputSchema for all tools', () => {
       const tools = getRegisteredTools()
       for (const tool of tools) {
@@ -180,7 +187,7 @@ describe('tool registry', () => {
   describe('getAllToolDefinitions', () => {
     it('should return all tool definitions', () => {
       const defs = getAllToolDefinitions()
-      expect(defs).toHaveLength(14)
+      expect(defs).toHaveLength(15)
     })
 
     it('should include all Phase 1, Phase 2, Phase 3 and Phase 4 tools', () => {
@@ -199,6 +206,7 @@ describe('tool registry', () => {
       expect(names).toContain('analyze_image')
       expect(names).toContain('generate_infographic')
       expect(names).toContain('generate_character_set')
+      expect(names).toContain('style_transfer')
     })
   })
 
@@ -260,6 +268,7 @@ describe('tool registry', () => {
       expect(isValidToolName('blend_images')).toBe(true)
       expect(isValidToolName('generate_infographic')).toBe(true)
       expect(isValidToolName('generate_character_set')).toBe(true)
+      expect(isValidToolName('style_transfer')).toBe(true)
     })
 
     it('should return false for invalid tool names', () => {

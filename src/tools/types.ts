@@ -67,6 +67,7 @@ export const ToolNames = {
   BLEND_IMAGES: 'blend_images',
   GENERATE_INFOGRAPHIC: 'generate_infographic',
   GENERATE_CHARACTER_SET: 'generate_character_set',
+  STYLE_TRANSFER: 'style_transfer',
 } as const
 
 /**

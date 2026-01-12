@@ -21,6 +21,23 @@ vi.mock('src/shared/config', () => ({
     success: true,
     data: {
       imageOutputDir: '/output',
+      geminiApiKey: 'test-key',
+    },
+  }),
+}))
+
+// Mock Gemini provider - return failed result so @imgly is primary
+vi.mock('src/core/providers', () => ({
+  createGeminiClient: vi.fn().mockReturnValue({
+    success: true,
+    data: {
+      generateImage: vi.fn().mockResolvedValue({
+        success: true,
+        data: {
+          imageData: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+          mimeType: 'image/png',
+        },
+      }),
     },
   }),
 }))

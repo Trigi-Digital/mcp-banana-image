@@ -34,6 +34,7 @@ import { generateProductSchema } from './generate-product/schema'
 import { generateSocialMediaSchema } from './generate-social-media/schema'
 import { generateUgcSchema } from './generate-ugc/schema'
 import { removeBackgroundSchema } from './remove-background/schema'
+import { styleTransferSchema } from './style-transfer/schema'
 
 // Tool description configurations following ADR-003
 const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
@@ -264,10 +265,28 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
     notFor: [
       { scenario: 'Single character image without multiple poses', alternative: 'generate_image' },
       { scenario: 'Editing existing character images', alternative: 'edit_image' },
-      { scenario: 'Style transfer between images', alternative: 'generate_image_pro' },
+      { scenario: 'Style transfer between images', alternative: 'style_transfer' },
     ],
     example:
       "generate_character_set characterDescription='friendly robot mascot with blue eyes' poses=['front', 'waving', 'thinking'] style='cartoon'",
+  },
+  [ToolNames.STYLE_TRANSFER]: {
+    useCase:
+      'Apply artistic style from a reference image to new or existing content while preserving the content structure.',
+    whenToUse: [
+      'Applying artistic styles to new image generations',
+      'Transforming existing images with a reference style',
+      'Creating consistent visual aesthetics across multiple images',
+      'Blending multiple style references together',
+      'Analyzing style characteristics before generation',
+    ],
+    notFor: [
+      { scenario: 'Character consistency across poses', alternative: 'generate_character_set' },
+      { scenario: 'Simple image editing', alternative: 'edit_image' },
+      { scenario: 'Generating images from scratch without style reference', alternative: 'generate_image' },
+    ],
+    example:
+      "style_transfer referenceStyleImage='./van-gogh.jpg' contentDescription='mountain landscape at sunset' styleStrength=0.8",
   },
 }
 
@@ -595,6 +614,29 @@ const generateCharacterSetHandler: ToolHandler = async () => {
 }
 
 /**
+ * Placeholder handler for style_transfer.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const styleTransferHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
+
+/**
  * Internal tool registry
  */
 const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
@@ -828,6 +870,23 @@ const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
         inputSchema: zodToMcpInputSchema(generateCharacterSetSchema, 'GenerateCharacterSetInput'),
       },
       handler: generateCharacterSetHandler,
+      metadata: {
+        category: 'generation',
+        phase: 4,
+        experimental: false,
+        addedInVersion: '1.6.0',
+      },
+    },
+  ],
+  [
+    ToolNames.STYLE_TRANSFER,
+    {
+      tool: {
+        name: ToolNames.STYLE_TRANSFER,
+        description: buildToolDescription(toolDescriptions[ToolNames.STYLE_TRANSFER]),
+        inputSchema: zodToMcpInputSchema(styleTransferSchema, 'StyleTransferInput'),
+      },
+      handler: styleTransferHandler,
       metadata: {
         category: 'generation',
         phase: 4,

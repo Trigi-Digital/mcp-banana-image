@@ -53,6 +53,7 @@ import { handleGenerateProduct } from 'src/tools/generate-product'
 import { handleGenerateSocialMedia } from 'src/tools/generate-social-media'
 import { handleGenerateUgc } from 'src/tools/generate-ugc'
 import { handleRemoveBackground } from 'src/tools/remove-background'
+import { handleStyleTransfer } from 'src/tools/style-transfer'
 
 /**
  * Default MCP server configuration
@@ -312,6 +313,15 @@ export class MCPServerImpl {
       return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
     })
 
+    // Register style_transfer handler using the handler module
+    registerToolHandler(ToolNames.STYLE_TRANSFER, async (args) => {
+      const result = await handleStyleTransfer(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
     this.logger.info('mcp-server', 'Tool handlers registered', {
       tools: [
         ToolNames.GENERATE_IMAGE,
@@ -328,6 +338,7 @@ export class MCPServerImpl {
         ToolNames.BLEND_IMAGES,
         ToolNames.GENERATE_INFOGRAPHIC,
         ToolNames.GENERATE_CHARACTER_SET,
+        ToolNames.STYLE_TRANSFER,
       ],
     })
   }
