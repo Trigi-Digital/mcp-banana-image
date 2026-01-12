@@ -42,7 +42,7 @@
                 ┌───────────────────────┐
                 │   Google Gemini API   │
                 │  - gemini-3-pro-image │
-                │  - gemini-2.0-flash   │
+                │  - gemini-3-flash-preview │
                 └───────────────────────┘
 ```
 

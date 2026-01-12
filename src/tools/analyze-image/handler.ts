@@ -173,7 +173,8 @@ async function analyzeWithGemini(
   imagePath: string,
   prompt: string,
   textClient: TextProvider,
-  timeout: number
+  timeout: number,
+  model: string
 ): Promise<Result<string, BaseError>> {
   try {
     const imageBase64 = await fileToBase64(imagePath)
@@ -184,6 +185,7 @@ async function analyzeWithGemini(
         inputImage: imageBase64,
         timeout,
         temperature: 0.3, // Lower temperature for more consistent analysis
+        model, // Pass model to use
       },
       crypto.randomUUID()
     )
@@ -322,7 +324,8 @@ async function executeAnalysis(
       validatedInput.path,
       prompt,
       textClient,
-      params.timeout
+      params.timeout,
+      params.model
     )
 
     if (!analyzeResult.success) {

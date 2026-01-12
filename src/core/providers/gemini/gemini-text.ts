@@ -22,6 +22,7 @@ export interface GenerationConfig {
   timeout?: number
   systemInstruction?: string
   inputImage?: string // Optional base64-encoded image for multimodal context
+  model?: string // Optional model override (default: gemini-3-flash-preview)
 }
 
 /**
@@ -92,7 +93,7 @@ interface ErrorWithCode extends Error {
  * Implementation of Gemini Text Client with retry handler
  */
 class GeminiTextImpl implements TextProvider {
-  private readonly modelName = 'gemini-2.0-flash'
+  private readonly defaultModelName = 'gemini-3-flash-preview'
   private readonly genai: GeminiAIInstance
   private readonly logger: Logger
   private readonly retryConfig: RetryConfig
@@ -166,7 +167,7 @@ class GeminiTextImpl implements TextProvider {
   }
 
   /**
-   * Call Gemini 2.0-flash API to generate text
+   * Call Gemini API to generate text
    */
   private async callGeminiAPI(
     prompt: string,
@@ -211,9 +212,12 @@ class GeminiTextImpl implements TextProvider {
         contents = prompt
       }
 
+      // Use model from config or fall back to default
+      const modelToUse = config.model || this.defaultModelName
+
       // Use the updated API structure for @google/genai v1.17.0+
       const apiCall = this.genai.models.generateContent({
-        model: this.modelName,
+        model: modelToUse,
         contents,
         ...(config.systemInstruction && { systemInstruction: config.systemInstruction }),
         generationConfig: {

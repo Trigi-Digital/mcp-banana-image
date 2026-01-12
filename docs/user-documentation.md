@@ -200,7 +200,7 @@ claude mcp add mcp-image \
 
 The custom endpoint is applied to both API clients:
 1. **GeminiClient** (Image Generation) - `gemini-3-pro-image-preview`
-2. **GeminiTextClient** (Prompt Enhancement) - `gemini-2.0-flash`
+2. **GeminiTextClient** (Prompt Enhancement) - `gemini-3-flash-preview`
 
 Implementation in `src/api/geminiClient.ts:501-512`:
 ```typescript

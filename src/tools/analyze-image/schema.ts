@@ -32,7 +32,7 @@ const analysisTypeEnum = z.enum(['description', 'alt-text', 'tags', 'detailed'])
 /**
  * Model selection enum
  */
-const modelEnum = z.enum(['gemini-2.0-flash', 'gemini-2.5-pro'])
+const modelEnum = z.enum(['gemini-3-flash-preview', 'gemini-3-pro-preview'])
 
 /**
  * Analyze Image Tool Schema
@@ -75,7 +75,7 @@ export const analyzeImageSchema = z.object({
   includeModeration: z.boolean().default(false),
 
   /** Model to use for analysis */
-  model: modelEnum.default('gemini-2.0-flash'),
+  model: modelEnum.default('gemini-3-flash-preview'),
 
   /** Additional context for analysis (max 500 chars) */
   context: z.string().max(500).optional(),
