@@ -53,3 +53,4 @@ output/
 # Language-specific files (excluded from version control)
 CLAUDE.md
 .claude/
+docs/.archive/
