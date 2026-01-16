@@ -42,6 +42,57 @@ export const FORMAT_MIME_TYPES: Record<OutputFormat, string> = {
 }
 
 /**
+ * Resize fit modes - how the image should fit within target dimensions
+ */
+export const RESIZE_FIT_MODES = ['cover', 'contain', 'fill', 'inside', 'outside'] as const
+
+export type ResizeFitMode = (typeof RESIZE_FIT_MODES)[number]
+
+/**
+ * Options for image resizing
+ */
+export interface ResizeOptions {
+  /** Target width in pixels (optional if height provided) */
+  width?: number
+  /** Target height in pixels (optional if width provided) */
+  height?: number
+  /** How to fit the image within dimensions (default: 'cover') */
+  fit?: ResizeFitMode
+  /** Do not enlarge if image is smaller than dimensions (default: false) */
+  withoutEnlargement?: boolean
+  /** Do not reduce if image is larger than dimensions (default: false) */
+  withoutReduction?: boolean
+  /** Background color when fit is 'contain' (default: transparent for PNG/WebP, black for JPEG) */
+  background?: string
+  /** Target output format (optional, preserves original if not specified) */
+  outputFormat?: OutputFormat
+  /** Compression preset for output */
+  compressionPreset?: CompressionPreset
+  /** Custom quality value (1-100) */
+  quality?: number
+  /** Whether to strip EXIF and metadata (default: true) */
+  stripMetadata?: boolean
+}
+
+/**
+ * Result of successful image resize
+ */
+export interface ResizeResult {
+  /** Processed image buffer */
+  buffer: Buffer
+  /** Output format used */
+  format: OutputFormat
+  /** Size in bytes */
+  size: number
+  /** Output width */
+  width: number
+  /** Output height */
+  height: number
+  /** Original image metadata */
+  metadata?: ProcessedImageMetadata
+}
+
+/**
  * Options for image processing
  */
 export interface ProcessOptions {
@@ -141,6 +192,14 @@ export interface ImageProcessor {
    * @returns Result containing ProcessResult or ProcessError
    */
   convert(input: Buffer, options: ProcessOptions): Promise<Result<ProcessResult, ProcessError>>
+
+  /**
+   * Resize image to target dimensions
+   * @param input - Source image buffer
+   * @param options - Resize options
+   * @returns Result containing ResizeResult or ProcessError
+   */
+  resize(input: Buffer, options: ResizeOptions): Promise<Result<ResizeResult, ProcessError>>
 
   /**
    * Legacy method - backward compatibility with business/imageProcessor

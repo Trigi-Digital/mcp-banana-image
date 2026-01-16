@@ -7,13 +7,13 @@
  */
 
 import * as path from 'node:path'
-import { handleStyleTransfer, type StyleTransferDeps } from '../handler'
 import type { FileManager } from 'src/core/file-manager'
-import type { ResponseBuilder } from 'src/core/response-builder'
-import type { SecurityManager } from 'src/shared/security'
-import type { Logger } from 'src/shared/logger'
 import type { ImageProvider } from 'src/core/providers/gemini/gemini-client'
-import { Ok, Err, GeminiAPIError, InputValidationError } from 'src/shared/result-types'
+import type { ResponseBuilder } from 'src/core/response-builder'
+import type { Logger } from 'src/shared/logger'
+import { Err, GeminiAPIError, InputValidationError, Ok } from 'src/shared/result-types'
+import type { SecurityManager } from 'src/shared/security'
+import { type StyleTransferDeps, handleStyleTransfer } from '../handler'
 
 // Mock dependencies
 const createMockLogger = (): Logger => ({
@@ -81,10 +81,7 @@ describe('handleStyleTransfer', () => {
 
   describe('input validation', () => {
     it('should reject when no style reference is provided', async () => {
-      const result = await handleStyleTransfer(
-        { contentDescription: 'test' },
-        mockDeps
-      )
+      const result = await handleStyleTransfer({ contentDescription: 'test' }, mockDeps)
       expect(result.success).toBe(false)
       if (!result.success) {
         expect(result.error.message).toContain('no style reference')
@@ -107,10 +104,7 @@ describe('handleStyleTransfer', () => {
     })
 
     it('should reject neither content source (unless analyzeStyleOnly)', async () => {
-      const result = await handleStyleTransfer(
-        { referenceStyleImage: '/style.jpg' },
-        mockDeps
-      )
+      const result = await handleStyleTransfer({ referenceStyleImage: '/style.jpg' }, mockDeps)
       expect(result.success).toBe(false)
       if (!result.success) {
         expect(result.error.message).toContain('no content source')
@@ -191,9 +185,9 @@ describe('handleStyleTransfer', () => {
     it('should handle API timeout gracefully', async () => {
       const slowClient = {
         ...createMockImageClient(),
-        generateImage: vi.fn().mockImplementation(
-          () => new Promise((resolve) => setTimeout(resolve, 100000))
-        ),
+        generateImage: vi
+          .fn()
+          .mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 100000))),
       }
 
       const deps = {

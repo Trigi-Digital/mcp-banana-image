@@ -34,6 +34,7 @@ import { generateProductSchema } from './generate-product/schema'
 import { generateSocialMediaSchema } from './generate-social-media/schema'
 import { generateUgcSchema } from './generate-ugc/schema'
 import { removeBackgroundSchema } from './remove-background/schema'
+import { resizeImageSchema } from './resize-image/schema'
 import { styleTransferSchema } from './style-transfer/schema'
 
 // Tool description configurations following ADR-003
@@ -52,6 +53,8 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
       { scenario: 'Format conversion only', alternative: 'convert_image' },
     ],
     example: 'Create a hero image for a coffee shop website',
+    chainWith:
+      'IMPORTANT: If user requests specific pixel dimensions (e.g., 1080x1350, 800x600), ALWAYS chain with resize_image after generation. Use aspectRatio for proportion control, then resize_image for exact pixel dimensions.',
   },
   [ToolNames.GENERATE_IMAGE_PRO]: {
     useCase:
@@ -70,6 +73,8 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
       { scenario: 'Modifying existing images', alternative: 'edit_image' },
     ],
     example: 'Generate a 4K product photo in 16:9 aspect ratio with WebP lossless output',
+    chainWith:
+      'IMPORTANT: If user requests specific pixel dimensions (e.g., 1080x1350, 800x600), ALWAYS chain with resize_image after generation. Use aspectRatio for proportion control, then resize_image for exact pixel dimensions.',
   },
   [ToolNames.EDIT_IMAGE]: {
     useCase: 'Edit existing images using natural language instructions.',
@@ -98,6 +103,21 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
     ],
     example: 'Convert photo.png to WebP format with 80% quality',
   },
+  [ToolNames.RESIZE_IMAGE]: {
+    useCase: 'Resize images to specific dimensions without AI processing.',
+    whenToUse: [
+      'Scaling images to specific width/height',
+      'Creating thumbnails or previews',
+      'Fitting images within size constraints',
+      'Batch resizing for web optimization',
+    ],
+    notFor: [
+      { scenario: 'AI-powered image generation', alternative: 'generate_image' },
+      { scenario: 'Content modification with AI', alternative: 'edit_image' },
+      { scenario: 'Format conversion only', alternative: 'convert_image' },
+    ],
+    example: "resize_image inputPath='./photo.jpg' width=800 height=600 fit='cover'",
+  },
   [ToolNames.GENERATE_LOGO]: {
     useCase:
       'Generate professional logos with text support and multiple style options for branding.',
@@ -114,6 +134,8 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
     ],
     example:
       "generate_logo businessName='TechStart' tagline='Innovation Made Simple' style='modern'",
+    chainWith:
+      'If user requests specific pixel dimensions for the logo, chain with resize_image after generation.',
   },
   [ToolNames.GENERATE_ICON]: {
     useCase:
@@ -130,6 +152,8 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
       { scenario: 'Editing existing icons', alternative: 'edit_image' },
     ],
     example: "generate_icon description='shopping cart' purpose='icon' style='outlined'",
+    chainWith:
+      'If user requests specific pixel dimensions for icons (e.g., 512x512, 192x192), chain with resize_image after generation.',
   },
   [ToolNames.GENERATE_PRODUCT]: {
     useCase:
@@ -147,6 +171,8 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
       { scenario: 'Editing existing product photos', alternative: 'edit_image' },
     ],
     example: "generate_product productDescription='handmade leather wallet' style='premium'",
+    chainWith:
+      'If user requests specific pixel dimensions for marketplace requirements, chain with resize_image after generation.',
   },
   [ToolNames.GENERATE_SOCIAL_MEDIA]: {
     useCase:
@@ -164,6 +190,8 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
       { scenario: 'Editing existing social media images', alternative: 'edit_image' },
     ],
     example: "generate_social_media content='summer sale announcement' platform='instagram-post'",
+    chainWith:
+      'If user requests specific pixel dimensions beyond platform defaults, chain with resize_image after generation.',
   },
   [ToolNames.GENERATE_UGC]: {
     useCase:
@@ -183,6 +211,8 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
     ],
     example:
       "generate_ugc description='person enjoying morning coffee' scenario='lifestyle' setting='home'",
+    chainWith:
+      'If user requests specific pixel dimensions, chain with resize_image after generation.',
   },
   [ToolNames.REMOVE_BACKGROUND]: {
     useCase:
@@ -252,6 +282,8 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
     ],
     example:
       "generate_infographic content='5 steps to improve productivity: 1. Set goals 2. Prioritize tasks 3. Eliminate distractions 4. Take breaks 5. Review progress' style='corporate' layout='vertical'",
+    chainWith:
+      'If user requests specific pixel dimensions, chain with resize_image after generation.',
   },
   [ToolNames.GENERATE_CHARACTER_SET]: {
     useCase:
@@ -269,6 +301,8 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
     ],
     example:
       "generate_character_set characterDescription='friendly robot mascot with blue eyes' poses=['front', 'waving', 'thinking'] style='cartoon'",
+    chainWith:
+      'If user requests specific pixel dimensions for character images, chain with resize_image after generation.',
   },
   [ToolNames.STYLE_TRANSFER]: {
     useCase:
@@ -283,10 +317,15 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
     notFor: [
       { scenario: 'Character consistency across poses', alternative: 'generate_character_set' },
       { scenario: 'Simple image editing', alternative: 'edit_image' },
-      { scenario: 'Generating images from scratch without style reference', alternative: 'generate_image' },
+      {
+        scenario: 'Generating images from scratch without style reference',
+        alternative: 'generate_image',
+      },
     ],
     example:
       "style_transfer referenceStyleImage='./van-gogh.jpg' contentDescription='mountain landscape at sunset' styleStrength=0.8",
+    chainWith:
+      'If user requests specific pixel dimensions for styled images, chain with resize_image after generation.',
   },
 }
 
@@ -366,6 +405,29 @@ const editImageHandler: ToolHandler = async () => {
  * See generateImageHandler comment for details.
  */
 const convertImageHandler: ToolHandler = async () => {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          error: 'ServerNotInitializedError',
+          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
+          code: 'SERVER_NOT_INITIALIZED',
+          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
+          retryable: false,
+        }),
+      },
+    ],
+    isError: true,
+  }
+}
+
+/**
+ * Placeholder handler for resize_image.
+ * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
+ * See generateImageHandler comment for details.
+ */
+const resizeImageHandler: ToolHandler = async () => {
   return {
     content: [
       {
@@ -705,6 +767,23 @@ const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
         phase: 1,
         experimental: false,
         addedInVersion: '1.0.0',
+      },
+    },
+  ],
+  [
+    ToolNames.RESIZE_IMAGE,
+    {
+      tool: {
+        name: ToolNames.RESIZE_IMAGE,
+        description: buildToolDescription(toolDescriptions[ToolNames.RESIZE_IMAGE]),
+        inputSchema: zodToMcpInputSchema(resizeImageSchema, 'ResizeImageInput'),
+      },
+      handler: resizeImageHandler,
+      metadata: {
+        category: 'conversion',
+        phase: 1,
+        experimental: false,
+        addedInVersion: '1.7.0',
       },
     },
   ],

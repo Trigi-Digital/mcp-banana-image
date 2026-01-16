@@ -6,7 +6,7 @@
  * @module tools/style-transfer/__tests__/schema.test
  */
 
-import { styleTransferSchema, PERFORMANCE_GUARDS } from '../schema'
+import { PERFORMANCE_GUARDS, styleTransferSchema } from '../schema'
 
 describe('styleTransferSchema', () => {
   describe('referenceStyleImage validation', () => {
@@ -29,16 +29,19 @@ describe('styleTransferSchema', () => {
       }
     })
 
-    it.each(['http://', 'https://', 'file://', 'data:'])('should reject %s URL scheme', (scheme) => {
-      const result = styleTransferSchema.safeParse({
-        referenceStyleImage: `${scheme}example.com/image.jpg`,
-        contentDescription: 'test',
-      })
-      expect(result.success).toBe(false)
-      if (!result.success) {
-        expect(result.error.issues[0]?.message).toContain('URL schemes not allowed')
+    it.each(['http://', 'https://', 'file://', 'data:'])(
+      'should reject %s URL scheme',
+      (scheme) => {
+        const result = styleTransferSchema.safeParse({
+          referenceStyleImage: `${scheme}example.com/image.jpg`,
+          contentDescription: 'test',
+        })
+        expect(result.success).toBe(false)
+        if (!result.success) {
+          expect(result.error.issues[0]?.message).toContain('URL schemes not allowed')
+        }
       }
-    })
+    )
   })
 
   describe('referenceStyleImages validation', () => {
@@ -79,7 +82,9 @@ describe('styleTransferSchema', () => {
       })
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.issues[0]?.message).toContain('both referenceStyleImage and referenceStyleImages')
+        expect(result.error.issues[0]?.message).toContain(
+          'both referenceStyleImage and referenceStyleImages'
+        )
       }
     })
 
@@ -119,7 +124,9 @@ describe('styleTransferSchema', () => {
       })
       expect(result.success).toBe(false)
       if (!result.success) {
-        expect(result.error.issues[0]?.message).toContain('both contentDescription and contentImage')
+        expect(result.error.issues[0]?.message).toContain(
+          'both contentDescription and contentImage'
+        )
       }
     })
 

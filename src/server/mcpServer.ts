@@ -53,6 +53,7 @@ import { handleGenerateProduct } from 'src/tools/generate-product'
 import { handleGenerateSocialMedia } from 'src/tools/generate-social-media'
 import { handleGenerateUgc } from 'src/tools/generate-ugc'
 import { handleRemoveBackground } from 'src/tools/remove-background'
+import { handleResizeImage } from 'src/tools/resize-image'
 import { handleStyleTransfer } from 'src/tools/style-transfer'
 
 /**
@@ -223,6 +224,15 @@ export class MCPServerImpl {
       return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
     })
 
+    // Register resize_image handler using the handler module
+    registerToolHandler(ToolNames.RESIZE_IMAGE, async (args) => {
+      const result = await handleResizeImage(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
     // Register generate_logo handler using the handler module
     registerToolHandler(ToolNames.GENERATE_LOGO, async (args) => {
       const result = await handleGenerateLogo(args as Record<string, unknown>, deps)
@@ -328,6 +338,7 @@ export class MCPServerImpl {
         ToolNames.GENERATE_IMAGE_PRO,
         ToolNames.EDIT_IMAGE,
         ToolNames.CONVERT_IMAGE,
+        ToolNames.RESIZE_IMAGE,
         ToolNames.GENERATE_LOGO,
         ToolNames.GENERATE_ICON,
         ToolNames.GENERATE_PRODUCT,

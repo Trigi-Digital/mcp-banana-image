@@ -9,20 +9,20 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import {
-  normalizeParams,
-  sanitizeFilename,
-  formatBytes,
-  getStrengthRange,
-  getStrengthPrompt,
-  buildStyleAspectsClause,
-  buildPreserveElementsClause,
-  buildTextToImagePrompt,
+  analyzeTextOnlyResponse,
   buildImageToImagePrompt,
   buildMultiStylePrompt,
-  analyzeTextOnlyResponse,
-  parseStyleAnalysisResponse,
+  buildPreserveElementsClause,
+  buildStyleAspectsClause,
+  buildTextToImagePrompt,
   calculateTimeout,
+  formatBytes,
   generateOutputFilename,
+  getStrengthPrompt,
+  getStrengthRange,
+  normalizeParams,
+  parseStyleAnalysisResponse,
+  sanitizeFilename,
 } from '../helpers'
 import { PERFORMANCE_GUARDS } from '../schema'
 import type { PreserveElement, StyleAspect } from '../types'
@@ -193,7 +193,10 @@ describe('buildTextToImagePrompt', () => {
   })
 
   it('should include style aspects when provided', () => {
-    const prompt = buildTextToImagePrompt('test', 0.8, undefined, ['color', 'texture'] as StyleAspect[])
+    const prompt = buildTextToImagePrompt('test', 0.8, undefined, [
+      'color',
+      'texture',
+    ] as StyleAspect[])
     expect(prompt).toContain('color')
   })
 
@@ -238,7 +241,9 @@ describe('buildMultiStylePrompt', () => {
 
 describe('analyzeTextOnlyResponse', () => {
   it('should detect content policy refusal', () => {
-    const result = analyzeTextOnlyResponse('I cannot generate that image due to policy restrictions.')
+    const result = analyzeTextOnlyResponse(
+      'I cannot generate that image due to policy restrictions.'
+    )
     expect(result.reason).toBe('Content policy restriction')
     expect(result.retryable).toBe(false)
   })
@@ -270,7 +275,9 @@ describe('parseStyleAnalysisResponse', () => {
   })
 
   it('should detect complexity level', () => {
-    const highComplexity = parseStyleAnalysisResponse('This is a high complexity style with intricate details.')
+    const highComplexity = parseStyleAnalysisResponse(
+      'This is a high complexity style with intricate details.'
+    )
     expect(highComplexity.styleComplexity).toBe('high')
 
     // Note: 'simple' triggers low, but need to avoid 'complexity' word which contains 'complex'

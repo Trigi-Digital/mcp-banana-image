@@ -154,7 +154,10 @@ export function buildImageToImagePrompt(
   const preserveClause = buildPreserveElementsClause(preserveElements)
 
   const prompt = STYLE_TRANSFER_PROMPT_TEMPLATE.replace('{STRENGTH_CLAUSE}', strengthClause)
-    .replace('{CONTENT_CLAUSE}', 'Transform the provided content image to match the reference style.')
+    .replace(
+      '{CONTENT_CLAUSE}',
+      'Transform the provided content image to match the reference style.'
+    )
     .replace('{STYLE_ASPECTS_CLAUSE}', styleAspectsClause)
     .replace('{PRESERVE_ELEMENTS_CLAUSE}', preserveClause)
 
@@ -214,7 +217,9 @@ export async function validateStyleImage(
   imagePath: string,
   securityManager: SecurityManager,
   cumulativeSize = 0
-): Promise<Result<{ buffer: Buffer; realPath: string; size: number }, InputValidationError | SecurityError>> {
+): Promise<
+  Result<{ buffer: Buffer; realPath: string; size: number }, InputValidationError | SecurityError>
+> {
   // Sanitize path first
   const sanitizedPath = securityManager.sanitizeFilePath(imagePath)
   if (!sanitizedPath.success) {

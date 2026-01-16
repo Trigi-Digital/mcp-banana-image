@@ -20,10 +20,19 @@ export type {
   ProcessOptions,
   ProcessResult,
   ProcessError,
+  ResizeFitMode,
+  ResizeOptions,
+  ResizeResult,
 } from './types'
 
 // Constants
-export { COMPRESSION_PRESETS, OUTPUT_FORMATS, FORMAT_EXTENSIONS, FORMAT_MIME_TYPES } from './types'
+export {
+  COMPRESSION_PRESETS,
+  OUTPUT_FORMATS,
+  FORMAT_EXTENSIONS,
+  FORMAT_MIME_TYPES,
+  RESIZE_FIT_MODES,
+} from './types'
 
 // Factory function - ProcessError class exported separately below
 export { createImageProcessor } from './image-processor'

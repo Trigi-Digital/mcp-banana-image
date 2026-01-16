@@ -149,5 +149,35 @@ describe('description-builder', () => {
 
       expect(result).toContain('Example: "Create "image-2024" with 16:9 aspect ratio"')
     })
+
+    it('should include chainWith section when provided', () => {
+      const config: ToolDescriptionConfig = {
+        useCase: 'Generate images from text prompts.',
+        whenToUse: ['Quick image generation'],
+        notFor: [],
+        example: 'Create a hero image',
+        chainWith:
+          'IMPORTANT: If user requests specific pixel dimensions, chain with resize_image after generation.',
+      }
+
+      const result = buildToolDescription(config)
+
+      expect(result).toContain('Chain with:')
+      expect(result).toContain('IMPORTANT: If user requests specific pixel dimensions')
+      expect(result).toContain('resize_image')
+    })
+
+    it('should not include chainWith section when not provided', () => {
+      const config: ToolDescriptionConfig = {
+        useCase: 'Tool without chaining.',
+        whenToUse: ['Simple use case'],
+        notFor: [],
+        example: 'Simple example',
+      }
+
+      const result = buildToolDescription(config)
+
+      expect(result).not.toContain('Chain with:')
+    })
   })
 })

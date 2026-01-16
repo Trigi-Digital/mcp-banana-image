@@ -57,6 +57,7 @@ export const ToolNames = {
   GENERATE_IMAGE_PRO: 'generate_image_pro',
   EDIT_IMAGE: 'edit_image',
   CONVERT_IMAGE: 'convert_image',
+  RESIZE_IMAGE: 'resize_image',
   GENERATE_LOGO: 'generate_logo',
   GENERATE_ICON: 'generate_icon',
   GENERATE_PRODUCT: 'generate_product',

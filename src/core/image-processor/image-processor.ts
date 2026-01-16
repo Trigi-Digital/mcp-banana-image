@@ -20,8 +20,17 @@ import type {
   ProcessResult,
   ProcessedImageMetadata,
   ProcessedImageResult,
+  ResizeFitMode,
+  ResizeOptions,
+  ResizeResult,
 } from './types'
-import { COMPRESSION_PRESETS, FORMAT_EXTENSIONS, FORMAT_MIME_TYPES, OUTPUT_FORMATS } from './types'
+import {
+  COMPRESSION_PRESETS,
+  FORMAT_EXTENSIONS,
+  FORMAT_MIME_TYPES,
+  OUTPUT_FORMATS,
+  RESIZE_FIT_MODES,
+} from './types'
 
 /**
  * ProcessError - Error class for image processing failures
@@ -354,6 +363,164 @@ class ImageProcessorImpl implements ImageProcessor {
         true // retryable
       )
     )
+  }
+
+  /**
+   * Resize image to target dimensions
+   *
+   * @param input - Source image buffer
+   * @param options - Resize options
+   * @returns Result containing ResizeResult or ProcessError
+   */
+  async resize(input: Buffer, options: ResizeOptions): Promise<Result<ResizeResult, ProcessError>> {
+    const validationResult = this.validateResizeOptions(options)
+    if (!validationResult.success) {
+      return validationResult
+    }
+
+    if (!input || input.length === 0) {
+      return Err(
+        new ProcessError(
+          'Image resize failed: input buffer is empty. Provide a valid image buffer.',
+          'CORRUPT_IMAGE',
+          'Provide a valid, non-empty image buffer'
+        )
+      )
+    }
+
+    const image = sharp(input)
+
+    try {
+      const inputMetadata = await this.getImageMetadata(image)
+      if (!inputMetadata.success) {
+        return inputMetadata as Result<never, ProcessError>
+      }
+
+      const resizeOptions: sharp.ResizeOptions = {
+        fit: (options.fit ?? 'cover') as keyof sharp.FitEnum,
+        withoutEnlargement: options.withoutEnlargement ?? false,
+        withoutReduction: options.withoutReduction ?? false,
+      }
+
+      if (options.background) {
+        resizeOptions.background = options.background
+      }
+
+      image.resize(options.width, options.height, resizeOptions)
+
+      const outputFormat = options.outputFormat ?? (inputMetadata.data.format as ResizeFitMode)
+      const validFormat = OUTPUT_FORMATS.includes(outputFormat as (typeof OUTPUT_FORMATS)[number])
+        ? (outputFormat as (typeof OUTPUT_FORMATS)[number])
+        : 'png'
+
+      const formatOptions: ProcessOptions = {
+        outputFormat: validFormat,
+        stripMetadata: options.stripMetadata !== false,
+      }
+      if (options.compressionPreset !== undefined) {
+        formatOptions.compressionPreset = options.compressionPreset
+      }
+      if (options.quality !== undefined) {
+        formatOptions.quality = options.quality
+      }
+
+      const formattedImage = this.applyFormatConversion(image, formatOptions)
+
+      if (options.stripMetadata !== false) {
+        // stripMetadata default true - do nothing (metadata stripped by default)
+      } else {
+        formattedImage.withMetadata()
+      }
+
+      const buffer = await formattedImage.toBuffer({ resolveWithObject: true })
+
+      const result: ResizeResult = {
+        buffer: buffer.data,
+        format: validFormat,
+        size: buffer.data.length,
+        width: buffer.info.width,
+        height: buffer.info.height,
+      }
+
+      if (options.stripMetadata === false) {
+        result.metadata = inputMetadata.data
+      }
+
+      return Ok(result)
+    } catch (error) {
+      return this.handleSharpError(error)
+    } finally {
+      image.destroy()
+    }
+  }
+
+  /**
+   * Validate resize options
+   */
+  private validateResizeOptions(options: ResizeOptions): Result<void, ProcessError> {
+    if (options.width === undefined && options.height === undefined) {
+      return Err(
+        new ProcessError(
+          'Image resize failed: at least one of width or height must be specified.',
+          'INVALID_OPTIONS',
+          'Provide at least width or height parameter'
+        )
+      )
+    }
+
+    if (options.width !== undefined && (options.width < 1 || !Number.isInteger(options.width))) {
+      return Err(
+        new ProcessError(
+          `Image resize failed: width must be a positive integer. Received: ${options.width}.`,
+          'INVALID_OPTIONS',
+          'Provide a positive integer for width'
+        )
+      )
+    }
+
+    if (options.height !== undefined && (options.height < 1 || !Number.isInteger(options.height))) {
+      return Err(
+        new ProcessError(
+          `Image resize failed: height must be a positive integer. Received: ${options.height}.`,
+          'INVALID_OPTIONS',
+          'Provide a positive integer for height'
+        )
+      )
+    }
+
+    if (options.fit !== undefined && !RESIZE_FIT_MODES.includes(options.fit)) {
+      return Err(
+        new ProcessError(
+          `Image resize failed: invalid fit mode '${options.fit}'. Use one of: ${RESIZE_FIT_MODES.join(', ')}.`,
+          'INVALID_OPTIONS',
+          `Use one of the supported fit modes: ${RESIZE_FIT_MODES.join(', ')}`
+        )
+      )
+    }
+
+    if (options.outputFormat !== undefined && !OUTPUT_FORMATS.includes(options.outputFormat)) {
+      return Err(
+        new ProcessError(
+          `Image resize failed: unsupported output format '${options.outputFormat}'. Use one of: ${OUTPUT_FORMATS.join(', ')}.`,
+          'UNSUPPORTED_FORMAT',
+          `Use one of the supported formats: ${OUTPUT_FORMATS.join(', ')}`
+        )
+      )
+    }
+
+    if (options.quality !== undefined) {
+      if (typeof options.quality !== 'number' || options.quality < 1 || options.quality > 100) {
+        return Err(
+          new ProcessError(
+            `Image resize failed: quality must be a number between 1 and 100. Received: ${options.quality}.`,
+            'INVALID_OPTIONS',
+            'Provide a quality value between 1 (lowest) and 100 (highest)'
+          )
+        )
+      }
+    }
+
+    return Ok(undefined)
   }
 
   /**

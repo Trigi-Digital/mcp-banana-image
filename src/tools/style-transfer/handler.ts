@@ -114,7 +114,12 @@ async function generateWithTimeout(
     // Build input for Gemini - first style image is primary reference
     const primaryStyle = styleImages[0]
     if (!primaryStyle) {
-      return Err(new GeminiAPIError('No style reference image provided.', 'Provide at least one style image.'))
+      return Err(
+        new GeminiAPIError(
+          'No style reference image provided.',
+          'Provide at least one style image.'
+        )
+      )
     }
 
     const generateOptions: { prompt: string; inputImage?: string } = { prompt }
@@ -274,7 +279,7 @@ export async function handleStyleTransfer(
   // Determine style reference mode (single vs multiple)
   const styleImagePaths: string[] = params.referenceStyleImage
     ? [params.referenceStyleImage]
-    : params.referenceStyleImages ?? []
+    : (params.referenceStyleImages ?? [])
 
   if (styleImagePaths.length === 0) {
     return Err(
@@ -285,7 +290,10 @@ export async function handleStyleTransfer(
     )
   }
 
-  logger.info('style-transfer-handler', `[${correlationId}] Loading ${styleImagePaths.length} style references`)
+  logger.info(
+    'style-transfer-handler',
+    `[${correlationId}] Loading ${styleImagePaths.length} style references`
+  )
 
   // Load and validate style images with cumulative memory tracking (AC-27)
   const styleImagesResult = await loadStyleImages(styleImagePaths, securityManager)

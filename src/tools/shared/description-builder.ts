@@ -30,6 +30,8 @@ export interface ToolDescriptionConfig {
   notFor: NotForEntry[]
   /** Sample natural language request */
   example: string
+  /** Optional chaining instruction for tool orchestration */
+  chainWith?: string
 }
 
 /**
@@ -53,7 +55,7 @@ export interface ToolDescriptionConfig {
  * @returns Formatted description string
  */
 export function buildToolDescription(config: ToolDescriptionConfig): string {
-  const { useCase, whenToUse, notFor, example } = config
+  const { useCase, whenToUse, notFor, example, chainWith } = config
 
   const lines: string[] = []
 
@@ -71,6 +73,12 @@ export function buildToolDescription(config: ToolDescriptionConfig): string {
     for (const entry of notFor) {
       lines.push(`- ${entry.scenario} (use ${entry.alternative} instead)`)
     }
+  }
+
+  if (chainWith) {
+    lines.push('')
+    lines.push('Chain with:')
+    lines.push(chainWith)
   }
 
   lines.push('')
