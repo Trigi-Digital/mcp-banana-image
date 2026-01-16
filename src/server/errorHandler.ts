@@ -3,22 +3,28 @@
  * Provides centralized error handling and Result type wrapping
  */
 
-import type { McpToolResponse } from '../types/mcp'
+import { Logger } from 'src/shared/logger'
 import {
   ConfigError,
   FileOperationError,
   GeminiAPIError,
   InputValidationError,
   NetworkError,
-  type Result,
-} from '../utils/errors'
-import { Logger } from '../utils/logger'
+} from 'src/shared/result-types'
+import type { McpToolResponse } from 'src/shared/types/mcp'
+
+/**
+ * Internal Result type for error handler wrapping
+ * Uses ok/value/error pattern for compatibility with existing code
+ */
+type WrapResult<T, E extends Error> = { ok: true; value: T } | { ok: false; error: E }
 
 // Create logger instance for error handling
 const logger = new Logger()
 
 /**
  * Handle an error and convert it to a structured MCP tool response
+ * Response format follows ADR-006 for error responses
  * @param error Error to handle
  * @returns MCP tool response with structured error content
  */
@@ -29,16 +35,14 @@ function handleError(error: Error): McpToolResponse {
     stack: error.stack,
   })
 
-  // Convert error to structured format
-  const structuredError = {
-    error: convertErrorToStructured(error),
-  }
+  // Convert error to structured format (already includes all required fields)
+  const structuredError = convertErrorToStructured(error)
 
   return {
     content: [
       {
         type: 'text',
-        text: JSON.stringify(structuredError),
+        text: JSON.stringify({ error: structuredError }),
       },
     ],
     isError: true,
@@ -54,7 +58,7 @@ function handleError(error: Error): McpToolResponse {
 async function wrapWithResultType<T>(
   operation: () => Promise<T>,
   context?: string
-): Promise<Result<T, Error>> {
+): Promise<WrapResult<T, Error>> {
   try {
     const result = await operation()
     return { ok: true, value: result }
@@ -72,17 +76,24 @@ async function wrapWithResultType<T>(
 /**
  * Convert various error types to structured error format
  * @param error Error to convert
- * @returns Structured error object
+ * @returns Structured error object with all required fields per ADR-006
  */
 function convertErrorToStructured(error: Error): {
+  error: string
   code: string
   message: string
   suggestion: string
+  retryable: boolean
+  correlationId: string
   timestamp: string
   details?: Record<string, unknown>
 } {
+  // Generate correlation ID for error tracking
+  const correlationId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+
   const baseError = {
     timestamp: new Date().toISOString(),
+    correlationId,
   }
 
   if (
@@ -92,11 +103,16 @@ function convertErrorToStructured(error: Error): {
     error instanceof NetworkError ||
     error instanceof ConfigError
   ) {
+    // Determine if error is retryable
+    const retryable = error instanceof NetworkError || error instanceof GeminiAPIError
+
     const errorResponse = {
       ...baseError,
+      error: error.constructor.name,
       code: error.code,
       message: error.message,
       suggestion: error.suggestion,
+      retryable,
     } as Record<string, unknown>
 
     // Include context details for GeminiAPIError to provide better debugging info
@@ -109,9 +125,12 @@ function convertErrorToStructured(error: Error): {
     }
 
     return errorResponse as {
+      error: string
       code: string
       message: string
       suggestion: string
+      retryable: boolean
+      correlationId: string
       timestamp: string
       details?: Record<string, unknown>
     }
@@ -120,9 +139,11 @@ function convertErrorToStructured(error: Error): {
   // Handle unknown errors
   return {
     ...baseError,
+    error: 'InternalError',
     code: 'INTERNAL_ERROR',
     message: error.message || 'An unknown error occurred',
     suggestion: 'Contact system administrator',
+    retryable: false,
   }
 }
 

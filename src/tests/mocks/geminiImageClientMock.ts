@@ -4,15 +4,14 @@
  * Supports advanced testing scenarios for structured prompt generation
  */
 
+import type { Result } from 'src/shared/result-types'
+import { Err, GeminiAPIError, NetworkError, Ok } from 'src/shared/result-types'
 import type {
   GeminiApiParams,
   GeminiClient,
   GeminiGenerationMetadata,
   GeneratedImageResult,
 } from '../../api/geminiClient'
-import type { Result } from '../../types/result'
-import { Err, Ok } from '../../types/result'
-import { GeminiAPIError, NetworkError } from '../../utils/errors'
 
 /**
  * Enhanced mock scenario for comprehensive image generation testing

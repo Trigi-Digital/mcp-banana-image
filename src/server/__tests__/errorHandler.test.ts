@@ -3,19 +3,18 @@
  * Covers unified error handling and Result type wrapping
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { McpToolResponse } from '../../types/mcp'
 import {
   FileOperationError,
   GeminiAPIError,
   InputValidationError,
   NetworkError,
-  type Result,
-} from '../../utils/errors'
+} from 'src/shared/result-types'
+import type { McpToolResponse } from 'src/shared/types/mcp'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorHandler } from '../errorHandler'
 
 // Mock the logger
-vi.mock('../../utils/logger', () => ({
+vi.mock('src/shared/logger', () => ({
   Logger: vi.fn().mockImplementation(() => ({
     error: vi.fn(),
     warn: vi.fn(),

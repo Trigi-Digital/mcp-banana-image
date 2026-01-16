@@ -3,8 +3,6 @@
  * Simplified architecture with direct Gemini integration
  */
 
-import * as fs from 'node:fs/promises'
-import * as path from 'node:path'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import {
   CallToolRequestSchema,
@@ -14,32 +12,49 @@ import {
 } from '@modelcontextprotocol/sdk/types.js'
 
 // Types
-import type { GenerateImageParams, MCPServerConfig } from '../types/mcp'
+import type { MCPServerConfig } from 'src/shared/types/mcp'
 
 // Business logic
-import { type FileManager, createFileManager } from '../business/fileManager'
-import {
-  type ImageProcessingOptions,
-  type ImageProcessor,
-  createImageProcessor,
-} from '../business/imageProcessor'
-import { validateGenerateImageParams } from '../business/inputValidator'
-import { type ResponseBuilder, createResponseBuilder } from '../business/responseBuilder'
-import {
-  type FeatureFlags,
-  type StructuredPromptGenerator,
-  createStructuredPromptGenerator,
-} from '../business/structuredPromptGenerator'
+import { type FileManager, createFileManager } from 'src/core/file-manager'
+import { type ImageProcessor, createImageProcessor } from 'src/core/image-processor'
+import type { PromptEnhancer } from 'src/core/prompt-enhancer'
+import { type ResponseBuilder, createResponseBuilder } from 'src/core/response-builder'
 
-// API clients
-import { type GeminiClient, createGeminiClient } from '../api/geminiClient'
-import { type GeminiTextClient, createGeminiTextClient } from '../api/geminiTextClient'
+// API clients (use core provider types)
+import type { ImageProvider as GeminiClient } from 'src/core/providers'
+import type { GeminiTextClient } from 'src/core/providers/gemini'
 
 // Utilities
-import { getConfig } from '../utils/config'
-import { Logger } from '../utils/logger'
-import { SecurityManager } from '../utils/security'
+import { Logger } from 'src/shared/logger'
+import { type SecurityManager, createSecurityManager } from 'src/shared/security'
 import { ErrorHandler } from './errorHandler'
+
+// Tool Registry
+import {
+  ToolNames,
+  getRegisteredTools,
+  getToolHandler,
+  registerToolHandler,
+  validateToolNameFormat,
+} from 'src/tools'
+
+import { handleAnalyzeImage } from 'src/tools/analyze-image'
+import { handleBlendImages } from 'src/tools/blend-images'
+import { handleConvertImage } from 'src/tools/convert-image'
+import { handleEditImage } from 'src/tools/edit-image'
+import { handleGenerateCharacterSet } from 'src/tools/generate-character-set'
+import { handleGenerateIcon } from 'src/tools/generate-icon'
+// Import handler from generate-image tool module
+import { handleGenerateImage } from 'src/tools/generate-image'
+import { handleGenerateImagePro } from 'src/tools/generate-image-pro'
+import { handleGenerateInfographic } from 'src/tools/generate-infographic'
+import { handleGenerateLogo } from 'src/tools/generate-logo'
+import { handleGenerateProduct } from 'src/tools/generate-product'
+import { handleGenerateSocialMedia } from 'src/tools/generate-social-media'
+import { handleGenerateUgc } from 'src/tools/generate-ugc'
+import { handleRemoveBackground } from 'src/tools/remove-background'
+import { handleResizeImage } from 'src/tools/resize-image'
+import { handleStyleTransfer } from 'src/tools/style-transfer'
 
 /**
  * Default MCP server configuration
@@ -60,7 +75,7 @@ export class MCPServerImpl {
   private fileManager: FileManager
   private responseBuilder: ResponseBuilder
   private securityManager: SecurityManager
-  private structuredPromptGenerator: StructuredPromptGenerator | null = null
+  private promptEnhancer: PromptEnhancer | null = null
   private geminiTextClient: GeminiTextClient | null = null
   private geminiClient: GeminiClient | null = null
   private imageProcessor: ImageProcessor | null = null
@@ -70,7 +85,7 @@ export class MCPServerImpl {
     this.logger = new Logger()
     this.fileManager = createFileManager()
     this.responseBuilder = createResponseBuilder()
-    this.securityManager = new SecurityManager()
+    this.securityManager = createSecurityManager()
     this.imageProcessor = createImageProcessor()
   }
 
@@ -85,355 +100,41 @@ export class MCPServerImpl {
   }
 
   /**
-   * Get list of registered tools
+   * Get list of registered tools from the tool registry
    */
-  public getToolsList() {
+  public getToolsList(): ListToolsResult {
     return {
-      tools: [
-        {
-          name: 'generate_image',
-          description: 'Generate image with specified prompt and optional parameters',
-          inputSchema: {
-            type: 'object' as const,
-            properties: {
-              prompt: {
-                type: 'string' as const,
-                description:
-                  'The prompt for image generation (English recommended for optimal structured prompt enhancement)',
-              },
-              fileName: {
-                type: 'string' as const,
-                description:
-                  'Optional file name for the generated image (if not specified, generates an auto-named file in IMAGE_OUTPUT_DIR)',
-              },
-              inputImagePath: {
-                type: 'string' as const,
-                description:
-                  'Optional absolute path to source image for image-to-image generation. Use when generating variations, style transfers, or similar images based on an existing image (must be an absolute path)',
-              },
-              blendImages: {
-                type: 'boolean' as const,
-                description:
-                  'Enable multi-image blending for combining multiple visual elements naturally. Use when prompt mentions multiple subjects or composite scenes',
-              },
-              maintainCharacterConsistency: {
-                type: 'boolean' as const,
-                description:
-                  'Maintain character appearance consistency. Enable when generating same character in different poses/scenes',
-              },
-              useWorldKnowledge: {
-                type: 'boolean' as const,
-                description:
-                  'Use real-world knowledge for accurate context. Enable for historical figures, landmarks, or factual scenarios',
-              },
-              useGoogleSearch: {
-                type: 'boolean' as const,
-                description:
-                  "Enable Google Search grounding to access real-time web information for factually accurate image generation. Use when prompt requires current or time-sensitive data that may have changed since the model's knowledge cutoff. Leave disabled for creative, fictional, historical, or timeless content.",
-              },
-              aspectRatio: {
-                type: 'string' as const,
-                description: 'Aspect ratio for the generated image',
-                enum: ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'],
-              },
-              imageSize: {
-                type: 'string' as const,
-                description:
-                  'Image resolution for high-quality output. Specify "2K" or "4K" when you need higher resolution images with better text rendering and fine details. Leave unspecified for standard quality.',
-                enum: ['2K', '4K'],
-              },
-              purpose: {
-                type: 'string' as const,
-                description:
-                  'Intended use for the image (e.g., cookbook cover, social media post, presentation slide). Helps tailor visual style, quality level, and details to match the purpose.',
-              },
-              outputFormat: {
-                type: 'string' as const,
-                description:
-                  'Output image format. PNG for lossless, JPEG for photos, WebP for web (good balance), AVIF for maximum compression',
-                enum: ['png', 'jpeg', 'webp', 'avif'],
-              },
-              compressionPreset: {
-                type: 'string' as const,
-                description:
-                  'Compression preset: lossless (no quality loss), high (minimal loss), balanced (good quality/size ratio), maximum (smallest file)',
-                enum: ['lossless', 'high', 'balanced', 'maximum'],
-              },
-              quality: {
-                type: 'number' as const,
-                description:
-                  'Custom quality value 1-100. Overrides compressionPreset. Only applies to jpeg, webp, avif formats',
-                minimum: 1,
-                maximum: 100,
-              },
-              stripMetadata: {
-                type: 'boolean' as const,
-                description:
-                  'Remove EXIF and other metadata from output image for smaller file size and privacy (default: true)',
-              },
-            },
-            required: ['prompt'],
-          },
-        },
-      ],
+      tools: getRegisteredTools(),
     }
   }
 
   /**
-   * Tool execution
+   * Tool execution via registry lookup
+   * Validates tool name format for security before handler lookup
    */
-  public async callTool(name: string, args: unknown) {
+  public async callTool(name: string, args: unknown): Promise<CallToolResult> {
     try {
-      if (name === 'generate_image') {
-        return await this.handleGenerateImage(args as GenerateImageParams)
+      // Security: Validate tool name format (alphanumeric + underscore only)
+      if (!validateToolNameFormat(name)) {
+        this.logger.warn('mcp-server', 'Invalid tool name format rejected', { name })
+        return ErrorHandler.handleError(
+          new Error(`Invalid tool name format: ${name}`)
+        ) as CallToolResult
       }
-      throw new Error(`Unknown tool: ${name}`)
+
+      // Get handler from registry
+      const handler = getToolHandler(name)
+      if (!handler) {
+        this.logger.warn('mcp-server', 'Unknown tool requested', { name })
+        return ErrorHandler.handleError(new Error(`Unknown tool: ${name}`)) as CallToolResult
+      }
+
+      // Execute handler with args
+      return await handler(args as Record<string, unknown>)
     } catch (error) {
       this.logger.error('mcp-server', 'Tool execution failed', error as Error)
-      return ErrorHandler.handleError(error as Error)
+      return ErrorHandler.handleError(error as Error) as CallToolResult
     }
-  }
-
-  /**
-   * Initialize Gemini clients lazily
-   */
-  private async initializeClients(): Promise<void> {
-    if (this.structuredPromptGenerator && this.geminiClient) return
-
-    const configResult = getConfig()
-    if (!configResult.success) {
-      throw configResult.error
-    }
-
-    // Initialize Gemini Text Client for prompt generation
-    if (!this.geminiTextClient) {
-      const textClientResult = createGeminiTextClient(configResult.data)
-      if (!textClientResult.success) {
-        throw textClientResult.error
-      }
-      this.geminiTextClient = textClientResult.data
-    }
-
-    // Initialize Structured Prompt Generator
-    if (!this.structuredPromptGenerator) {
-      this.structuredPromptGenerator = createStructuredPromptGenerator(this.geminiTextClient)
-    }
-
-    // Initialize Gemini Client for image generation
-    if (!this.geminiClient) {
-      const clientResult = createGeminiClient(configResult.data)
-      if (!clientResult.success) {
-        throw clientResult.error
-      }
-      this.geminiClient = clientResult.data
-    }
-
-    this.logger.info('mcp-server', 'Gemini clients initialized')
-  }
-
-  /**
-   * Normalize parameter aliases to canonical names
-   * Handles common variations that AI clients might send
-   */
-  private normalizeParams(params: Record<string, unknown>): GenerateImageParams {
-    const normalized: Record<string, unknown> = { ...params }
-
-    // Map common aliases to canonical parameter names
-    const aliases: Record<string, string> = {
-      format: 'outputFormat',
-      output_format: 'outputFormat',
-      aspect_ratio: 'aspectRatio',
-      image_size: 'imageSize',
-      file_name: 'fileName',
-      input_image_path: 'inputImagePath',
-      input_image: 'inputImage',
-      input_image_mime_type: 'inputImageMimeType',
-      blend_images: 'blendImages',
-      maintain_character_consistency: 'maintainCharacterConsistency',
-      use_world_knowledge: 'useWorldKnowledge',
-      use_google_search: 'useGoogleSearch',
-      compression_preset: 'compressionPreset',
-      strip_metadata: 'stripMetadata',
-    }
-
-    for (const [alias, canonical] of Object.entries(aliases)) {
-      if (alias in normalized && !(canonical in normalized)) {
-        normalized[canonical] = normalized[alias]
-        delete normalized[alias]
-      }
-    }
-
-    return normalized as unknown as GenerateImageParams
-  }
-
-  /**
-   * Simplified image generation handler
-   */
-  private async handleGenerateImage(rawParams: GenerateImageParams) {
-    const result = await ErrorHandler.wrapWithResultType(async () => {
-      // Normalize parameter aliases (e.g., format -> outputFormat)
-      const params = this.normalizeParams(rawParams as unknown as Record<string, unknown>)
-
-      // Validate input
-      const validationResult = validateGenerateImageParams(params)
-      if (!validationResult.success) {
-        throw validationResult.error
-      }
-
-      // Get configuration
-      const configResult = getConfig()
-      if (!configResult.success) {
-        throw configResult.error
-      }
-
-      // Initialize clients
-      await this.initializeClients()
-
-      // Handle input image if provided
-      let inputImageData: string | undefined
-      if (params.inputImagePath) {
-        const imageBuffer = await fs.readFile(params.inputImagePath)
-        inputImageData = imageBuffer.toString('base64')
-      }
-
-      // Generate structured prompt using Gemini 2.0 Flash (unless skipped)
-      let structuredPrompt = params.prompt
-      if (!configResult.data.skipPromptEnhancement && this.structuredPromptGenerator) {
-        const features: FeatureFlags = {}
-        if (params.maintainCharacterConsistency !== undefined) {
-          features.maintainCharacterConsistency = params.maintainCharacterConsistency
-        }
-        if (params.blendImages !== undefined) {
-          features.blendImages = params.blendImages
-        }
-        if (params.useWorldKnowledge !== undefined) {
-          features.useWorldKnowledge = params.useWorldKnowledge
-        }
-        if (params.useGoogleSearch !== undefined) {
-          features.useGoogleSearch = params.useGoogleSearch
-        }
-
-        const promptResult = await this.structuredPromptGenerator.generateStructuredPrompt(
-          params.prompt,
-          features,
-          inputImageData, // Pass image data for context-aware prompt generation
-          params.purpose // Pass intended use for purpose-aware prompt generation
-        )
-
-        if (promptResult.success) {
-          structuredPrompt = promptResult.data.structuredPrompt
-
-          this.logger.info('mcp-server', 'Structured prompt generated', {
-            originalLength: params.prompt.length,
-            structuredLength: structuredPrompt.length,
-            selectedPractices: promptResult.data.selectedPractices,
-          })
-        } else {
-          this.logger.warn('mcp-server', 'Using original prompt', {
-            error: promptResult.error.message,
-          })
-        }
-      } else if (configResult.data.skipPromptEnhancement) {
-        this.logger.info('mcp-server', 'Prompt enhancement skipped (SKIP_PROMPT_ENHANCEMENT=true)')
-      }
-
-      // Generate image using Gemini 2.5 Flash Image Preview
-      if (!this.geminiClient) {
-        throw new Error('Gemini client not initialized')
-      }
-
-      const generationResult = await this.geminiClient.generateImage({
-        prompt: structuredPrompt,
-        ...(inputImageData && { inputImage: inputImageData }),
-        ...(params.aspectRatio && { aspectRatio: params.aspectRatio }),
-        ...(params.imageSize && { imageSize: params.imageSize }),
-        ...(params.useGoogleSearch !== undefined && { useGoogleSearch: params.useGoogleSearch }),
-      })
-
-      if (!generationResult.success) {
-        throw generationResult.error
-      }
-
-      // Process image format conversion if needed
-      const outputFormat = params.outputFormat || 'png'
-      const compressionPreset = params.compressionPreset || 'balanced'
-      const stripMetadata = params.stripMetadata !== false // default true
-
-      let finalImageBuffer = generationResult.data.imageData
-      let finalExtension = '.png'
-      const startTime = Date.now()
-
-      // F3: Also process when stripMetadata is explicitly false (to preserve metadata)
-      // or when stripMetadata is true (default) to ensure metadata is stripped
-      const needsProcessing =
-        outputFormat !== 'png' ||
-        compressionPreset !== 'balanced' ||
-        params.quality !== undefined ||
-        params.stripMetadata !== undefined // F3: Explicit stripMetadata requires processing
-
-      if (needsProcessing) {
-        if (!this.imageProcessor) {
-          throw new Error('Image processor not initialized')
-        }
-
-        const processingOptions: ImageProcessingOptions = {
-          outputFormat,
-          compressionPreset,
-          stripMetadata,
-          ...(params.quality !== undefined && { quality: params.quality }),
-        }
-
-        const processResult = await this.imageProcessor.processImage(
-          generationResult.data.imageData,
-          processingOptions
-        )
-
-        if (!processResult.success) {
-          throw processResult.error
-        }
-
-        finalImageBuffer = processResult.data.buffer
-        finalExtension = processResult.data.extension
-
-        this.logger.info('mcp-server', 'Image processed', {
-          processingTimeMs: Date.now() - startTime,
-          originalSize: processResult.data.originalSize,
-          processedSize: processResult.data.processedSize,
-          compressionRatio: `${processResult.data.compressionRatio}%`,
-          format: outputFormat,
-        })
-      }
-
-      // F9: Extract basename from fileName to prevent directory traversal
-      // F11: Increase random range from 1000 to 1000000 for better uniqueness
-      const sanitizedFileName = params.fileName
-        ? path
-            .basename(params.fileName)
-            .replace(/\.[^.]+$/, '') // Remove path and extension
-        : `image-${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`
-      const fileName = `${sanitizedFileName}${finalExtension}`
-
-      const outputPath = path.join(configResult.data.imageOutputDir, fileName)
-
-      const sanitizedPath = this.securityManager.sanitizeFilePath(outputPath)
-      if (!sanitizedPath.success) {
-        throw sanitizedPath.error
-      }
-
-      const saveResult = await this.fileManager.saveImage(finalImageBuffer, sanitizedPath.data)
-      if (!saveResult.success) {
-        throw saveResult.error
-      }
-
-      // Build response
-      return this.responseBuilder.buildSuccessResponse(generationResult.data, saveResult.data)
-    }, 'image-generation')
-
-    if (result.ok) {
-      return result.value
-    }
-
-    return this.responseBuilder.buildErrorResponse(result.error)
   }
 
   /**
@@ -452,10 +153,205 @@ export class MCPServerImpl {
       }
     )
 
-    // Setup tool handlers
+    // Register tool handlers to the tool registry
+    this.registerToolHandlers()
+
+    // Setup MCP protocol handlers
     this.setupHandlers()
 
     return this.server
+  }
+
+  /**
+   * Register tool handlers to the tool registry
+   * This connects the server's internal handlers with the registry
+   */
+  private registerToolHandlers(): void {
+    // Create shared dependencies for handlers
+    // Only include properties that are defined to satisfy exactOptionalPropertyTypes
+    const deps: Record<string, unknown> = {
+      logger: this.logger,
+      fileManager: this.fileManager,
+      responseBuilder: this.responseBuilder,
+      securityManager: this.securityManager,
+      imageProcessor: this.imageProcessor!,
+    }
+
+    // Only add optional dependencies if they exist
+    if (this.promptEnhancer) {
+      deps['promptEnhancer'] = this.promptEnhancer
+    }
+    if (this.geminiClient) {
+      deps['geminiClient'] = this.geminiClient
+    }
+    if (this.geminiTextClient) {
+      deps['geminiTextClient'] = this.geminiTextClient
+    }
+
+    // Register generate_image handler using the new handler module
+    registerToolHandler(ToolNames.GENERATE_IMAGE, async (args) => {
+      const result = await handleGenerateImage(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_image_pro handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_IMAGE_PRO, async (args) => {
+      const result = await handleGenerateImagePro(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register edit_image handler using the handler module
+    registerToolHandler(ToolNames.EDIT_IMAGE, async (args) => {
+      const result = await handleEditImage(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register convert_image handler using the handler module
+    registerToolHandler(ToolNames.CONVERT_IMAGE, async (args) => {
+      const result = await handleConvertImage(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register resize_image handler using the handler module
+    registerToolHandler(ToolNames.RESIZE_IMAGE, async (args) => {
+      const result = await handleResizeImage(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_logo handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_LOGO, async (args) => {
+      const result = await handleGenerateLogo(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_icon handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_ICON, async (args) => {
+      const result = await handleGenerateIcon(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_product handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_PRODUCT, async (args) => {
+      const result = await handleGenerateProduct(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_social_media handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_SOCIAL_MEDIA, async (args) => {
+      const result = await handleGenerateSocialMedia(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_ugc handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_UGC, async (args) => {
+      const result = await handleGenerateUgc(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register remove_background handler using the handler module
+    registerToolHandler(ToolNames.REMOVE_BACKGROUND, async (args) => {
+      const result = await handleRemoveBackground(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register analyze_image handler using the handler module
+    registerToolHandler(ToolNames.ANALYZE_IMAGE, async (args) => {
+      const result = await handleAnalyzeImage(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register blend_images handler using the handler module
+    registerToolHandler(ToolNames.BLEND_IMAGES, async (args) => {
+      const result = await handleBlendImages(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_infographic handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_INFOGRAPHIC, async (args) => {
+      const result = await handleGenerateInfographic(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register generate_character_set handler using the handler module
+    registerToolHandler(ToolNames.GENERATE_CHARACTER_SET, async (args) => {
+      const result = await handleGenerateCharacterSet(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    // Register style_transfer handler using the handler module
+    registerToolHandler(ToolNames.STYLE_TRANSFER, async (args) => {
+      const result = await handleStyleTransfer(args as Record<string, unknown>, deps)
+      if (result.success) {
+        return result.data
+      }
+      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
+    })
+
+    this.logger.info('mcp-server', 'Tool handlers registered', {
+      tools: [
+        ToolNames.GENERATE_IMAGE,
+        ToolNames.GENERATE_IMAGE_PRO,
+        ToolNames.EDIT_IMAGE,
+        ToolNames.CONVERT_IMAGE,
+        ToolNames.RESIZE_IMAGE,
+        ToolNames.GENERATE_LOGO,
+        ToolNames.GENERATE_ICON,
+        ToolNames.GENERATE_PRODUCT,
+        ToolNames.GENERATE_SOCIAL_MEDIA,
+        ToolNames.GENERATE_UGC,
+        ToolNames.REMOVE_BACKGROUND,
+        ToolNames.ANALYZE_IMAGE,
+        ToolNames.BLEND_IMAGES,
+        ToolNames.GENERATE_INFOGRAPHIC,
+        ToolNames.GENERATE_CHARACTER_SET,
+        ToolNames.STYLE_TRANSFER,
+      ],
+    })
   }
 
   /**

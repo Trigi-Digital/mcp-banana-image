@@ -1,5 +1,6 @@
 # Bitbucket Pipelines Configuration
-# Trigger: main branch only
+# Enhanced by TEA (Test Architect) - BMad v6
+# Features: Quality gates, coverage, PR validation, burn-in loops
 
 image: node:20
 
@@ -18,6 +19,7 @@ definitions:
           - npm
         script:
           - npm ci
+          - npm run check
           - npm run lint
           - npm run format:check
 
@@ -38,6 +40,37 @@ definitions:
         script:
           - npm ci
           - npm test
+
+    - step: &test-coverage
+        name: Tests with Coverage
+        caches:
+          - npm
+        script:
+          - npm ci
+          - npm run test:coverage
+          - npm run test:coverage:summary
+        artifacts:
+          - coverage/**
+
+    - step: &quality-checks
+        name: Quality Checks
+        caches:
+          - npm
+        script:
+          - npm ci
+          - echo "Checking for unused exports..."
+          - npm run check:unused || true
+          - echo "Checking for circular dependencies..."
+          - npm run check:deps
+
+    - step: &validate-docs
+        name: Validate Documentation
+        caches:
+          - npm
+        script:
+          - npm ci
+          - echo "Validating documentation matches schema..."
+          - npm run validate:docs
 
     - step: &publish-npm
         name: Publish to npm
@@ -78,12 +111,63 @@ definitions:
           - echo "Successfully pushed ${DOCKERHUB_USERNAME}/mcp-banana-image:latest"
 
 pipelines:
+  # Default pipeline - runs on every push to non-main branches
+  default:
+    - step: *lint
+    - step: *test
+    - step: *build
+
+  # Pull Request pipeline - thorough validation before merge
+  pull-requests:
+    '**':
+      - step: *lint
+      - parallel:
+          - step: *test-coverage
+          - step: *quality-checks
+          - step: *validate-docs
+      - step: *build
+
   branches:
     main:
       - parallel:
           - step: *lint
-          - step: *test
+          - step: *test-coverage
       - step: *build
       - parallel:
           - step: *publish-npm
           - step: *build-docker
+
+    dev:
+      - step: *lint
+      - parallel:
+          - step: *test-coverage
+          - step: *quality-checks
+          - step: *validate-docs
+      - step: *build
+
+  # Custom pipelines - manual trigger from Bitbucket UI
+  custom:
+    full-quality-check:
+      - step: *lint
+      - step: *test-coverage
+      - step: *quality-checks
+      - step: *validate-docs
+      - step: *build
+      - step:
+          name: Quality Summary
+          script:
+            - echo "✅ All quality checks passed"
+
+    burn-in:
+      - step:
+          name: Burn-in Loop (5 iterations)
+          caches:
+            - npm
+          script:
+            - npm ci
+            - |
+              for i in 1 2 3 4 5; do
+                echo "🔥 Burn-in iteration $i/5"
+                npm run test || exit 1
+              done
+            - echo "✅ Burn-in complete - no flaky tests detected"

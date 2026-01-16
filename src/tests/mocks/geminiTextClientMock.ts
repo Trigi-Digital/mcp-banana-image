@@ -4,9 +4,8 @@
  * Supports different response scenarios for comprehensive testing
  */
 
-import type { Result } from '../../types/result'
-import { Err, Ok } from '../../types/result'
-import { GeminiAPIError, NetworkError } from '../../utils/errors'
+import type { Result } from 'src/shared/result-types'
+import { Err, GeminiAPIError, NetworkError, Ok } from 'src/shared/result-types'
 
 /**
  * Parameters for structured prompt generation
@@ -151,7 +150,7 @@ class GeminiTextClientMock implements GeminiTextClient {
       originalPrompt: prompt,
       appliedPractices: this.getAppliedPractices(enhancementLevel),
       metadata: {
-        model: 'gemini-2.0-flash',
+        model: 'gemini-3-flash-preview',
         processingTime: Math.floor(Math.random() * 10000) + 5000, // 5-15 seconds
         timestamp: new Date(),
         enhancementLevel,

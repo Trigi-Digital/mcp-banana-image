@@ -4,13 +4,13 @@ import * as fs from 'node:fs/promises'
 import type http from 'node:http'
 import * as path from 'node:path'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import { type TransportConfig, getConfig, getTransportConfig } from 'src/shared/config'
+import { Logger } from 'src/shared/logger'
 /**
  * MCP Image Generator entry point
  * MCP server startup process
  */
 import { MCPServerImpl } from './server/mcpServer'
-import { type TransportConfig, getConfig, getTransportConfig } from './utils/config'
-import { Logger } from './utils/logger'
 
 const logger = new Logger()
 
@@ -182,5 +182,5 @@ main().catch((error) => {
 })
 
 export { createMCPServer, MCPServerImpl } from './server/mcpServer'
-export type { GenerateImageParams, MCPServerConfig } from './types/mcp'
-export type { GeneratedImageResult } from './api/geminiClient'
+export type { GenerateImageParams, MCPServerConfig } from 'src/shared/types/mcp'
+export type { GenerationResult } from 'src/core/providers'
