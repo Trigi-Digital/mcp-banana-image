@@ -26,7 +26,7 @@ vi.mock('src/shared/config', () => ({
   }),
 }))
 
-// Mock Gemini provider - return failed result so @imgly is primary
+// Mock Gemini provider
 vi.mock('src/core/providers', () => ({
   createGeminiClient: vi.fn().mockReturnValue({
     success: true,
@@ -39,24 +39,6 @@ vi.mock('src/core/providers', () => ({
         },
       }),
     },
-  }),
-}))
-
-// Mock @imgly/background-removal-node
-vi.mock('@imgly/background-removal-node', () => ({
-  removeBackground: vi.fn().mockImplementation(async () => {
-    // Return a Blob with mock PNG data (4-channel RGBA)
-    const mockPngData = Buffer.from([
-      0x89,
-      0x50,
-      0x4e,
-      0x47, // PNG signature
-      0x0d,
-      0x0a,
-      0x1a,
-      0x0a,
-    ])
-    return new Blob([mockPngData], { type: 'image/png' })
   }),
 }))
 

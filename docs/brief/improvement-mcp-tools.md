@@ -274,30 +274,21 @@ mcp-banana-image-server/
 ```
 
 **Technical Implementation**:
-- Uses `@imgly/background-removal-node` library (AGPL-3.0)
-- Gemini API does NOT support native transparent background generation
+- Uses Gemini API with image editing capabilities for background removal
 - Sharp library handles alpha channel preservation in output
+- No external ONNX dependencies required
 
-**Library Details**:
+**Processing Flow**:
 ```typescript
-// @imgly/background-removal-node (6.9k GitHub stars)
-import { removeBackground } from '@imgly/background-removal-node';
-
-const blob = await removeBackground(inputBuffer, {
-  model: 'medium',  // 'small' | 'medium' | 'large'
-  output: {
-    format: 'image/png',
-    quality: 1.0,  // PNG is lossless
-  }
-});
+// Gemini API handles background removal
+const result = await geminiClient.editImage(inputBuffer, {
+  editPrompt: 'Remove background, make transparent'
+})
 ```
 
-**Edge Refinement Mapping**:
-| Preset | Model | Processing Time | Quality |
-|--------|-------|-----------------|---------|
-| fast | small | ~1-2s | Good for simple shapes |
-| balanced | medium | ~2-4s | Best for most cases |
-| precise | large | ~4-8s | Complex hair/fur edges |
+**Edge Refinement**:
+- Gemini API handles edge detection automatically
+- Results optimized for common use cases (product photos, portraits)
 
 **Use Cases**:
 - E-commerce product cutouts
@@ -811,36 +802,23 @@ All tools share the same underlying infrastructure:
 
 ### Background Removal Integration
 
-The `remove_background` tool requires an external library since Gemini API does not support native transparent background generation.
+The `remove_background` tool uses Gemini API for AI-powered background removal.
 
-**Recommended Library**: `@imgly/background-removal-node`
-- **GitHub Stars**: 6.9k+
-- **License**: AGPL-3.0 (important for commercial use considerations)
-- **Performance**: Uses ONNX runtime for efficient inference
-- **Models**: Small (~30MB), Medium (~80MB), Large (~180MB)
+**Current Implementation**: Gemini API with image editing
+- **No external dependencies** beyond existing Gemini client
+- **License**: Uses existing @google/genai (Apache-2.0)
+- **Performance**: Cloud-based, no local model downloads required
 
 ```typescript
-// Installation
-npm install @imgly/background-removal-node
-
 // Usage pattern for MCP integration
-import { removeBackground } from '@imgly/background-removal-node';
-
 async function removeBackgroundFromImage(
   inputBuffer: Buffer,
-  model: 'small' | 'medium' | 'large' = 'medium'
+  geminiClient: ImageProvider
 ): Promise<Buffer> {
-  const blob = await removeBackground(inputBuffer, {
-    model,
-    output: {
-      format: 'image/png',
-      quality: 1.0,
-    }
-  });
-
-  // Convert Blob to Buffer
-  const arrayBuffer = await blob.arrayBuffer();
-  return Buffer.from(arrayBuffer);
+  const result = await geminiClient.editImage(inputBuffer, {
+    editPrompt: 'Remove background completely, make transparent PNG'
+  })
+  return result.data
 }
 ```
 
@@ -865,7 +843,7 @@ await sharp(transparentBuffer)
 
 | Tool | External Dependency | License | Notes |
 |------|---------------------|---------|-------|
-| `remove_background` | @imgly/background-removal-node | AGPL-3.0 | AI background removal |
+| `remove_background` | @google/genai (Gemini API) | Apache-2.0 | AI background removal |
 | All image processing | sharp | Apache-2.0 | Already installed |
 | All generation | @google/generative-ai | Apache-2.0 | Already installed |
 
