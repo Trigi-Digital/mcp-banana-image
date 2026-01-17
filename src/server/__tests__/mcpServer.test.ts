@@ -83,6 +83,17 @@ vi.mock('src/core/image-processor', () => {
         }),
       }
     }),
+    // Export constants required by schema files
+    OUTPUT_FORMATS: ['png', 'jpeg', 'webp', 'avif'] as const,
+    COMPRESSION_PRESETS: ['lossless', 'high', 'balanced', 'maximum'] as const,
+    RESIZE_FIT_MODES: ['cover', 'contain', 'fill', 'inside', 'outside'] as const,
+    FORMAT_EXTENSIONS: { png: '.png', jpeg: '.jpg', webp: '.webp', avif: '.avif' },
+    FORMAT_MIME_TYPES: {
+      png: 'image/png',
+      jpeg: 'image/jpeg',
+      webp: 'image/webp',
+      avif: 'image/avif',
+    },
   }
 })
 
@@ -210,13 +221,14 @@ describe('MCP Server', () => {
     const toolsList = mcpServer.getToolsList()
 
     // Assert: Verify that all tools are registered
-    expect(toolsList.tools).toHaveLength(15)
+    expect(toolsList.tools).toHaveLength(16)
 
     const toolNames = toolsList.tools.map((t) => t.name)
     expect(toolNames).toContain('generate_image')
     expect(toolNames).toContain('generate_image_pro')
     expect(toolNames).toContain('edit_image')
     expect(toolNames).toContain('convert_image')
+    expect(toolNames).toContain('resize_image')
     expect(toolNames).toContain('generate_logo')
     expect(toolNames).toContain('generate_icon')
     expect(toolNames).toContain('generate_product')

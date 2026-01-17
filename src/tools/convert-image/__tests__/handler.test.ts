@@ -153,6 +153,17 @@ vi.mock('src/core/image-processor', () => {
         }),
       }
     }),
+    // Export constants required by schema files
+    OUTPUT_FORMATS: ['png', 'jpeg', 'webp', 'avif'] as const,
+    COMPRESSION_PRESETS: ['lossless', 'high', 'balanced', 'maximum'] as const,
+    RESIZE_FIT_MODES: ['cover', 'contain', 'fill', 'inside', 'outside'] as const,
+    FORMAT_EXTENSIONS: { png: '.png', jpeg: '.jpg', webp: '.webp', avif: '.avif' },
+    FORMAT_MIME_TYPES: {
+      png: 'image/png',
+      jpeg: 'image/jpeg',
+      webp: 'image/webp',
+      avif: 'image/avif',
+    },
   }
 })
 

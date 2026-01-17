@@ -187,9 +187,7 @@ export function buildMultiStylePrompt(
     contentClause = 'Transform the provided content image.'
   }
 
-  const blendingInstruction =
-    `Blend the artistic styles from ${styleCount} reference images. ` +
-    'The first reference has the highest influence, subsequent references add complementary elements.'
+  const blendingInstruction = `Blend the artistic styles from ${styleCount} reference images. The first reference has the highest influence, subsequent references add complementary elements.`
 
   const prompt = `${blendingInstruction}
 
