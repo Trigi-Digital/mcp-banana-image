@@ -17,7 +17,7 @@ describe('tool registry', () => {
   describe('getRegisteredTools', () => {
     it('should return all registered tools', () => {
       const tools = getRegisteredTools()
-      expect(tools).toHaveLength(16)
+      expect(tools).toHaveLength(15)
     })
 
     it('should include generate_image tool', () => {
@@ -25,13 +25,6 @@ describe('tool registry', () => {
       const tool = tools.find((t) => t.name === 'generate_image')
       expect(tool).toBeDefined()
       expect(tool?.description).toContain('Generate images from simple text prompts')
-    })
-
-    it('should include generate_image_pro tool', () => {
-      const tools = getRegisteredTools()
-      const tool = tools.find((t) => t.name === 'generate_image_pro')
-      expect(tool).toBeDefined()
-      expect(tool?.description).toContain('full control')
     })
 
     it('should include edit_image tool', () => {
@@ -194,14 +187,13 @@ describe('tool registry', () => {
   describe('getAllToolDefinitions', () => {
     it('should return all tool definitions', () => {
       const defs = getAllToolDefinitions()
-      expect(defs).toHaveLength(16)
+      expect(defs).toHaveLength(15)
     })
 
     it('should include all Phase 1, Phase 2, Phase 3 and Phase 4 tools', () => {
       const defs = getAllToolDefinitions()
       const names = defs.map((d) => d.tool.name)
       expect(names).toContain('generate_image')
-      expect(names).toContain('generate_image_pro')
       expect(names).toContain('edit_image')
       expect(names).toContain('convert_image')
       expect(names).toContain('generate_logo')
@@ -241,7 +233,6 @@ describe('tool registry', () => {
   describe('ToolNames', () => {
     it('should have all Phase 1 tool names', () => {
       expect(ToolNames.GENERATE_IMAGE).toBe('generate_image')
-      expect(ToolNames.GENERATE_IMAGE_PRO).toBe('generate_image_pro')
       expect(ToolNames.EDIT_IMAGE).toBe('edit_image')
       expect(ToolNames.CONVERT_IMAGE).toBe('convert_image')
     })
@@ -263,7 +254,6 @@ describe('tool registry', () => {
   describe('isValidToolName', () => {
     it('should return true for valid tool names', () => {
       expect(isValidToolName('generate_image')).toBe(true)
-      expect(isValidToolName('generate_image_pro')).toBe(true)
       expect(isValidToolName('edit_image')).toBe(true)
       expect(isValidToolName('convert_image')).toBe(true)
       expect(isValidToolName('generate_logo')).toBe(true)
@@ -316,7 +306,7 @@ describe('tool registry', () => {
       const tools = getRegisteredTools()
       const generateImage = tools.find((t) => t.name === 'generate_image')
       expect(generateImage?.description).toContain('NOT for:')
-      expect(generateImage?.description).toContain('generate_image_pro')
+      expect(generateImage?.description).toContain('edit_image')
     })
   })
 

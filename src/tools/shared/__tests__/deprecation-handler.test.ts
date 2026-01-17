@@ -185,11 +185,6 @@ describe('deprecation-handler', () => {
       expect(toolDeprecations['generate_image'].length).toBeGreaterThan(0)
     })
 
-    it('should have deprecations for generate_image_pro', () => {
-      expect(toolDeprecations['generate_image_pro']).toBeDefined()
-      expect(toolDeprecations['generate_image_pro'].length).toBeGreaterThan(0)
-    })
-
     it('should have empty deprecations for edit_image (new tool)', () => {
       expect(toolDeprecations['edit_image']).toBeDefined()
       expect(toolDeprecations['edit_image']).toHaveLength(0)

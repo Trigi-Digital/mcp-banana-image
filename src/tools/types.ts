@@ -54,7 +54,6 @@ export interface ToolDefinition {
  */
 export const ToolNames = {
   GENERATE_IMAGE: 'generate_image',
-  GENERATE_IMAGE_PRO: 'generate_image_pro',
   EDIT_IMAGE: 'edit_image',
   CONVERT_IMAGE: 'convert_image',
   RESIZE_IMAGE: 'resize_image',

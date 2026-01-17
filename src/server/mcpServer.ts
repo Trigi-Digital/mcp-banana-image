@@ -46,7 +46,6 @@ import { handleGenerateCharacterSet } from 'src/tools/generate-character-set'
 import { handleGenerateIcon } from 'src/tools/generate-icon'
 // Import handler from generate-image tool module
 import { handleGenerateImage } from 'src/tools/generate-image'
-import { handleGenerateImagePro } from 'src/tools/generate-image-pro'
 import { handleGenerateInfographic } from 'src/tools/generate-infographic'
 import { handleGenerateLogo } from 'src/tools/generate-logo'
 import { handleGenerateProduct } from 'src/tools/generate-product'
@@ -197,15 +196,6 @@ export class MCPServerImpl {
       return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
     })
 
-    // Register generate_image_pro handler using the handler module
-    registerToolHandler(ToolNames.GENERATE_IMAGE_PRO, async (args) => {
-      const result = await handleGenerateImagePro(args as Record<string, unknown>, deps)
-      if (result.success) {
-        return result.data
-      }
-      return this.responseBuilder.buildErrorResponse(result.error) as CallToolResult
-    })
-
     // Register edit_image handler using the handler module
     registerToolHandler(ToolNames.EDIT_IMAGE, async (args) => {
       const result = await handleEditImage(args as Record<string, unknown>, deps)
@@ -335,7 +325,6 @@ export class MCPServerImpl {
     this.logger.info('mcp-server', 'Tool handlers registered', {
       tools: [
         ToolNames.GENERATE_IMAGE,
-        ToolNames.GENERATE_IMAGE_PRO,
         ToolNames.EDIT_IMAGE,
         ToolNames.CONVERT_IMAGE,
         ToolNames.RESIZE_IMAGE,

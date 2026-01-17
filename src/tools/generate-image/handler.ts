@@ -12,7 +12,11 @@ import * as path from 'node:path'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import type { FileManager } from 'src/core/file-manager'
 import { createFileManager } from 'src/core/file-manager'
-import type { ImageProcessingOptions, ImageProcessor } from 'src/core/image-processor'
+import type {
+  ImageProcessingOptions,
+  ImageProcessor,
+  ResizeOptions,
+} from 'src/core/image-processor'
 import { createImageProcessor } from 'src/core/image-processor'
 import type { FeatureFlags, PromptEnhancer } from 'src/core/prompt-enhancer'
 import { createPromptEnhancer } from 'src/core/prompt-enhancer'
@@ -210,6 +214,10 @@ export async function handleGenerateImage(
       skipPromptEnhancement?: boolean
       showEnhancedPrompt?: boolean
       style?: string
+      targetWidth?: number
+      targetHeight?: number
+      resizeFit?: 'cover' | 'contain' | 'fill' | 'inside' | 'outside'
+      resizeBackground?: string
     }
 
     // Sanitize prompt for security
@@ -354,6 +362,64 @@ export async function handleGenerateImage(
         processedSize: processResult.data.processedSize,
         compressionRatio: `${processResult.data.compressionRatio}%`,
         format: outputFormat,
+      })
+    }
+
+    // Auto-resize if target dimensions specified
+    if (validatedParams.targetWidth !== undefined || validatedParams.targetHeight !== undefined) {
+      const resizeStartTime = Date.now()
+
+      // Build resize options (exactOptionalPropertyTypes compliant)
+      const resizeOptions: ResizeOptions = {
+        stripMetadata: validatedParams.stripMetadata !== false,
+      }
+
+      if (validatedParams.targetWidth !== undefined) {
+        resizeOptions.width = validatedParams.targetWidth
+      }
+      if (validatedParams.targetHeight !== undefined) {
+        resizeOptions.height = validatedParams.targetHeight
+      }
+      if (validatedParams.resizeFit !== undefined) {
+        resizeOptions.fit = validatedParams.resizeFit
+      } else {
+        resizeOptions.fit = 'contain' // Default
+      }
+      if (validatedParams.resizeBackground !== undefined) {
+        resizeOptions.background = validatedParams.resizeBackground
+      }
+      if (outputFormat !== 'png') {
+        resizeOptions.outputFormat = outputFormat
+      }
+      if (validatedParams.compressionPreset !== undefined) {
+        resizeOptions.compressionPreset = validatedParams.compressionPreset
+      }
+      if (validatedParams.quality !== undefined) {
+        resizeOptions.quality = validatedParams.quality
+      }
+
+      logger.info('generate-image-handler', 'Auto-resize triggered', {
+        targetWidth: validatedParams.targetWidth,
+        targetHeight: validatedParams.targetHeight,
+        fit: resizeOptions.fit,
+      })
+
+      const resizeResult = await imageProcessor.resize(finalImageBuffer, resizeOptions)
+
+      if (!resizeResult.success) {
+        throw new InputValidationError(
+          `Auto-resize failed: ${resizeResult.error.message}`,
+          resizeResult.error.suggestion
+        )
+      }
+
+      finalImageBuffer = resizeResult.data.buffer
+
+      logger.info('generate-image-handler', 'Auto-resize completed', {
+        resizeTimeMs: Date.now() - resizeStartTime,
+        outputSize: resizeResult.data.size,
+        finalWidth: resizeResult.data.width,
+        finalHeight: resizeResult.data.height,
       })
     }
 

@@ -25,7 +25,6 @@ import { convertImageSchema } from './convert-image/schema'
 import { editImageSchema } from './edit-image/schema'
 import { generateCharacterSetSchema } from './generate-character-set/schema'
 import { generateIconSchema } from './generate-icon/schema'
-import { generateImageProSchema } from './generate-image-pro/schema'
 // Import schemas
 import { generateImageSchema } from './generate-image/schema'
 import { generateInfographicSchema } from './generate-infographic/schema'
@@ -43,38 +42,17 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
     useCase:
       'Generate images from simple text prompts with automatic prompt enhancement for professional results.',
     whenToUse: [
-      'User wants a quick image from a simple description',
-      'No advanced parameters are needed',
-      'User is not a prompt engineering expert',
+      'Any image generation from text prompts',
+      'Need specific pixel dimensions (use targetWidth/targetHeight)',
+      'Professional use with precise control over all parameters',
+      'Quick generation with sensible defaults',
     ],
     notFor: [
-      { scenario: 'Fine-grained control over image parameters', alternative: 'generate_image_pro' },
       { scenario: 'Editing existing images', alternative: 'edit_image' },
       { scenario: 'Format conversion only', alternative: 'convert_image' },
+      { scenario: 'Resize existing image without regeneration', alternative: 'resize_image' },
     ],
     example: 'Create a hero image for a coffee shop website',
-    chainWith:
-      'IMPORTANT: If user requests specific pixel dimensions (e.g., 1080x1350, 800x600), ALWAYS chain with resize_image after generation. Use aspectRatio for proportion control, then resize_image for exact pixel dimensions.',
-  },
-  [ToolNames.GENERATE_IMAGE_PRO]: {
-    useCase:
-      'Generate images with full control over all parameters for power users and precise requirements.',
-    whenToUse: [
-      'Need specific aspect ratio, size, or compression settings',
-      'Working with reference images or character consistency',
-      'Precise control over output format and quality is required',
-      'Professional or technical use requiring all available options',
-    ],
-    notFor: [
-      {
-        scenario: 'Simple image generation without specific requirements',
-        alternative: 'generate_image',
-      },
-      { scenario: 'Modifying existing images', alternative: 'edit_image' },
-    ],
-    example: 'Generate a 4K product photo in 16:9 aspect ratio with WebP lossless output',
-    chainWith:
-      'IMPORTANT: If user requests specific pixel dimensions (e.g., 1080x1350, 800x600), ALWAYS chain with resize_image after generation. Use aspectRatio for proportion control, then resize_image for exact pixel dimensions.',
   },
   [ToolNames.EDIT_IMAGE]: {
     useCase: 'Edit existing images using natural language instructions.',
@@ -336,29 +314,6 @@ const toolDescriptions: Record<ToolName, ToolDescriptionConfig> = {
  * If you see "not initialized" errors, ensure initialize() was called on the MCP server.
  */
 const generateImageHandler: ToolHandler = async () => {
-  return {
-    content: [
-      {
-        type: 'text',
-        text: JSON.stringify({
-          error: 'ServerNotInitializedError',
-          message: 'Tool handler not initialized. Call MCPServer.initialize() first.',
-          code: 'SERVER_NOT_INITIALIZED',
-          suggestion: 'Ensure the MCP server is properly initialized before calling tools.',
-          retryable: false,
-        }),
-      },
-    ],
-    isError: true,
-  }
-}
-
-/**
- * Placeholder handler for generate_image_pro.
- * IMPORTANT: This is replaced at runtime by mcpServer.initialize() with the actual handler.
- * See generateImageHandler comment for details.
- */
-const generateImageProHandler: ToolHandler = async () => {
   return {
     content: [
       {
@@ -711,23 +666,6 @@ const toolRegistry: Map<ToolName, ToolDefinition> = new Map([
         inputSchema: zodToMcpInputSchema(generateImageSchema, 'GenerateImageInput'),
       },
       handler: generateImageHandler,
-      metadata: {
-        category: 'generation',
-        phase: 1,
-        experimental: false,
-        addedInVersion: '1.0.0',
-      },
-    },
-  ],
-  [
-    ToolNames.GENERATE_IMAGE_PRO,
-    {
-      tool: {
-        name: ToolNames.GENERATE_IMAGE_PRO,
-        description: buildToolDescription(toolDescriptions[ToolNames.GENERATE_IMAGE_PRO]),
-        inputSchema: zodToMcpInputSchema(generateImageProSchema, 'GenerateImageProInput'),
-      },
-      handler: generateImageProHandler,
       metadata: {
         category: 'generation',
         phase: 1,

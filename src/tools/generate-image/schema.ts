@@ -7,6 +7,8 @@
 
 import { z } from 'zod'
 
+import { RESIZE_FIT_MODES } from 'src/core/image-processor'
+
 /**
  * Supported aspect ratios for image generation
  */
@@ -148,6 +150,38 @@ export const generateImageSchema = z
 
     /** Remove metadata from output image */
     stripMetadata: z.boolean().default(true),
+
+    /** Target width in pixels for final output (1-16384) */
+    targetWidth: z
+      .number()
+      .int('targetWidth validation failed: must be an integer.')
+      .min(1, 'targetWidth validation failed: minimum is 1 pixel.')
+      .max(16384, 'targetWidth validation failed: maximum is 16384 pixels.')
+      .optional(),
+
+    /** Target height in pixels for final output (1-16384) */
+    targetHeight: z
+      .number()
+      .int('targetHeight validation failed: must be an integer.')
+      .min(1, 'targetHeight validation failed: minimum is 1 pixel.')
+      .max(16384, 'targetHeight validation failed: maximum is 16384 pixels.')
+      .optional(),
+
+    /** Resize fit mode (default: 'contain') */
+    resizeFit: z
+      .enum(RESIZE_FIT_MODES, {
+        error: 'resizeFit validation failed: must be cover, contain, fill, inside, or outside.',
+      })
+      .optional(),
+
+    /** Background color for letterboxing (hex: #RRGGBB or #RRGGBBAA) */
+    resizeBackground: z
+      .string()
+      .regex(
+        /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$/,
+        'resizeBackground validation failed: must be hex color (e.g., #FFFFFF).'
+      )
+      .optional(),
   })
   .refine((data) => !(data.quality !== undefined && data.compressionPreset === 'lossless'), {
     message:

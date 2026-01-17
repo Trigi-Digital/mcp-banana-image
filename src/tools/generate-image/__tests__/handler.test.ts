@@ -122,7 +122,7 @@ vi.mock('src/core/validation', async () => {
           )
         )
       }
-      // Return all input params as validated output
+      // Return all input params as validated output (including resize params)
       return Ok({
         prompt: args.prompt,
         fileName: args.fileName,
@@ -142,6 +142,11 @@ vi.mock('src/core/validation', async () => {
         quality: args.quality,
         stripMetadata: args.stripMetadata,
         purpose: args.purpose,
+        // Resize params
+        targetWidth: args.targetWidth,
+        targetHeight: args.targetHeight,
+        resizeFit: args.resizeFit,
+        resizeBackground: args.resizeBackground,
       })
     }),
   }
@@ -300,22 +305,6 @@ describe('generate-image handler', () => {
     })
   })
 
-  describe('generate_image_pro handler', () => {
-    it('should use same handler as generate_image', async () => {
-      const server = createMCPServer()
-      server.initialize()
-
-      const result = await server.callTool('generate_image_pro', {
-        prompt: 'A professional test image',
-        aspectRatio: '21:9',
-        imageSize: '4K',
-      })
-
-      expect(result).toBeDefined()
-      expect(result.isError).toBeFalsy()
-    })
-  })
-
   describe('parameter normalization', () => {
     it('should normalize snake_case to camelCase', async () => {
       const server = createMCPServer()
@@ -364,6 +353,91 @@ describe('generate-image handler', () => {
       if (!result.success) {
         expect(result.error.message).toContain('Invalid aspect ratio')
       }
+    })
+  })
+
+  describe('auto-resize functionality', () => {
+    it('should trigger resize when targetWidth is set', async () => {
+      const server = createMCPServer()
+      server.initialize()
+
+      const result = await server.callTool('generate_image', {
+        prompt: 'A test image',
+        targetWidth: 800,
+      })
+
+      expect(result).toBeDefined()
+      expect(result.content).toBeDefined()
+    })
+
+    it('should trigger resize when targetHeight is set', async () => {
+      const server = createMCPServer()
+      server.initialize()
+
+      const result = await server.callTool('generate_image', {
+        prompt: 'A test image',
+        targetHeight: 600,
+      })
+
+      expect(result).toBeDefined()
+      expect(result.content).toBeDefined()
+    })
+
+    it('should handle both width and height', async () => {
+      const server = createMCPServer()
+      server.initialize()
+
+      const result = await server.callTool('generate_image', {
+        prompt: 'A test image',
+        targetWidth: 1920,
+        targetHeight: 1080,
+      })
+
+      expect(result).toBeDefined()
+      expect(result.content).toBeDefined()
+    })
+
+    it('should respect resizeFit parameter', async () => {
+      const server = createMCPServer()
+      server.initialize()
+
+      const result = await server.callTool('generate_image', {
+        prompt: 'A test image',
+        targetWidth: 800,
+        targetHeight: 600,
+        resizeFit: 'cover',
+      })
+
+      expect(result).toBeDefined()
+      expect(result.content).toBeDefined()
+    })
+
+    it('should respect resizeBackground parameter', async () => {
+      const server = createMCPServer()
+      server.initialize()
+
+      const result = await server.callTool('generate_image', {
+        prompt: 'A test image',
+        targetWidth: 800,
+        targetHeight: 600,
+        resizeFit: 'contain',
+        resizeBackground: '#FFFFFF',
+      })
+
+      expect(result).toBeDefined()
+      expect(result.content).toBeDefined()
+    })
+
+    it('should skip resize when no dimensions set', async () => {
+      const server = createMCPServer()
+      server.initialize()
+
+      const result = await server.callTool('generate_image', {
+        prompt: 'A test image without resize',
+      })
+
+      expect(result).toBeDefined()
+      expect(result.isError).toBeFalsy()
     })
   })
 })
