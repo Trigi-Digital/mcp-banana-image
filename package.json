@@ -1,7 +1,7 @@
 {
   "name": "mcp-banana-image",
   "mcpName": "trigidigital/mcp-banana-image",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "MCP server for banana pro image generation",
   "main": "dist/index.js",
   "bin": {
@@ -49,8 +49,7 @@
     "check:deps": "madge --circular --extensions ts src",
     "check:all": "npm run check && npm run lint && npm run format:check && npm run check:unused && npm run check:deps && npm run build && npm run test",
     "cleanup:processes": "bash ./scripts/cleanup-test-processes.sh",
-    "test:safe": "npm test && npm run cleanup:processes",
-    "validate:docs": "npx tsx scripts/validate-docs.ts"
+    "test:safe": "npm test && npm run cleanup:processes"
   },
   "dependencies": {
     "@google/genai": "^1.30.0",
