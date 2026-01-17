@@ -221,11 +221,10 @@ describe('MCP Server', () => {
     const toolsList = mcpServer.getToolsList()
 
     // Assert: Verify that all tools are registered
-    expect(toolsList.tools).toHaveLength(16)
+    expect(toolsList.tools).toHaveLength(15)
 
     const toolNames = toolsList.tools.map((t) => t.name)
     expect(toolNames).toContain('generate_image')
-    expect(toolNames).toContain('generate_image_pro')
     expect(toolNames).toContain('edit_image')
     expect(toolNames).toContain('convert_image')
     expect(toolNames).toContain('resize_image')

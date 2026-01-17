@@ -58,14 +58,6 @@ export const toolDeprecations: Record<string, DeprecationConfig[]> = {
       deprecatedSince: '1.0.0',
     },
   ],
-  generate_image_pro: [
-    {
-      oldParam: 'compressionLevel',
-      newParam: 'quality',
-      message: 'compressionLevel is deprecated. Use quality (1-100) instead.',
-      deprecatedSince: '1.0.0',
-    },
-  ],
   edit_image: [],
   convert_image: [
     {

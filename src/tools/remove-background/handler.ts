@@ -2,18 +2,13 @@
  * Remove Background Tool Handler
  *
  * Handles the remove_background tool execution following ADR-002 tool organization.
- * Uses @imgly/background-removal-node for local ONNX-based background removal
- * that produces true RGBA transparency.
- *
- * Hybrid Approach: Primary uses @imgly, falls back to Gemini API if @imgly fails.
+ * Uses Gemini API for AI-powered background removal that produces true RGBA transparency.
  *
  * @module tools/remove-background/handler
  */
 
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
-// NOTE: @imgly import kept for future use when stability issues are resolved
-// import { removeBackground as imglyRemoveBackground } from '@imgly/background-removal-node'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import sharp from 'sharp'
 import type { FileManager } from 'src/core/file-manager'
@@ -259,65 +254,7 @@ export async function verifyAlphaChannel(buffer: Buffer): Promise<AlphaVerificat
 }
 
 /**
- * Removes background using @imgly library with fixed publicPath
- * NOTE: This function is disabled due to stability issues causing MCP server crashes.
- * The library loads large ONNX models which can cause process exit on resource errors.
- * Keeping for future reference when stability is resolved.
- */
-export async function removeBackgroundWithImgly(
-  _inputBuffer: Buffer,
-  logger?: Logger
-): Promise<Result<Buffer, InputValidationError>> {
-  // DISABLED: @imgly causes MCP server crashes due to ONNX model loading issues
-  // The library calls process.exit or has unhandled rejections that crash the server
-  // Returning error immediately to trigger Gemini fallback
-  logger?.debug(
-    'remove-background-handler',
-    '@imgly disabled due to stability issues, using Gemini fallback'
-  )
-  return Err(
-    new InputValidationError(
-      '@imgly background removal disabled: stability issues with ONNX model loading',
-      'Using Gemini API for background removal.'
-    )
-  )
-
-  /* Original implementation preserved for future reference:
-  try {
-    const inputBlob = new Blob([inputBuffer], { type: 'image/png' })
-
-    const mainEntryPath = require.resolve('@imgly/background-removal-node')
-    const distDir = path.dirname(mainEntryPath)
-    const publicPath = `file://${distDir.replace(/\\/g, '/')}/`
-
-    logger?.debug('remove-background-handler', 'Using imgly with publicPath', { publicPath })
-
-    const resultBlob = await imglyRemoveBackground(inputBlob, {
-      publicPath,
-      output: {
-        format: 'image/png',
-        quality: 1.0,
-      },
-    })
-
-    const arrayBuffer = await resultBlob.arrayBuffer()
-    const outputBuffer = Buffer.from(arrayBuffer)
-
-    return Ok(outputBuffer)
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error'
-    return Err(
-      new InputValidationError(
-        `@imgly background removal failed: ${message}`,
-        'Falling back to Gemini API.'
-      )
-    )
-  }
-  */
-}
-
-/**
- * Removes background using Gemini API as fallback
+ * Removes background using Gemini API
  */
 export async function removeBackgroundWithGemini(
   inputBuffer: Buffer,
@@ -325,7 +262,7 @@ export async function removeBackgroundWithGemini(
   logger?: Logger
 ): Promise<Result<Buffer, InputValidationError>> {
   try {
-    logger?.info('remove-background-handler', 'Using Gemini API fallback for background removal')
+    logger?.info('remove-background-handler', 'Using Gemini API for background removal')
 
     const base64Image = inputBuffer.toString('base64')
 
@@ -357,38 +294,23 @@ export async function removeBackgroundWithGemini(
 }
 
 /**
- * Hybrid background removal: tries @imgly first, falls back to Gemini API
+ * Removes background from image using Gemini API
  */
 export async function removeBackgroundFromImage(
   inputBuffer: Buffer,
   geminiClient?: ImageProvider,
   logger?: Logger
 ): Promise<Result<Buffer, InputValidationError>> {
-  // Try @imgly first (local, faster, no API cost)
-  const imglyResult = await removeBackgroundWithImgly(inputBuffer, logger)
-
-  if (imglyResult.success) {
-    logger?.debug('remove-background-handler', 'Background removed successfully using @imgly')
-    return imglyResult
-  }
-
-  // Log the @imgly failure
-  logger?.warn('remove-background-handler', '@imgly failed, attempting Gemini fallback', {
-    error: imglyResult.error.message,
-  })
-
-  // Fallback to Gemini API if available
-  if (geminiClient) {
-    return removeBackgroundWithGemini(inputBuffer, geminiClient, logger)
-  }
-
-  // No fallback available, return original error with enhanced message
-  return Err(
-    new InputValidationError(
-      `Background removal failed: ${imglyResult.error.message}. Gemini API fallback not available.`,
-      'Ensure @imgly/background-removal-node is properly installed or configure GEMINI_API_KEY for fallback.'
+  if (!geminiClient) {
+    return Err(
+      new InputValidationError(
+        'Background removal failed: Gemini API not available.',
+        'Configure GEMINI_API_KEY environment variable.'
+      )
     )
-  )
+  }
+
+  return removeBackgroundWithGemini(inputBuffer, geminiClient, logger)
 }
 
 /**
@@ -575,7 +497,7 @@ export async function handleRemoveBackground(
     geminiClient = await initializeGeminiClient(logger)
   }
 
-  // Remove background using hybrid approach (@imgly primary, Gemini fallback)
+  // Remove background using Gemini API
   const removalResult = await removeBackgroundFromImage(optimizedBuffer, geminiClient, logger)
   if (!removalResult.success) {
     return Err(removalResult.error)

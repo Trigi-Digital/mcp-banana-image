@@ -282,24 +282,19 @@ describe('removeBackgroundFromImage (mocked)', () => {
     vi.resetModules()
   })
 
-  it('should return Err when @imgly is disabled (stability issues)', async () => {
-    // @imgly is disabled due to stability issues, always returns error
-    const { removeBackgroundWithImgly } = await import('../handler')
+  it('should return Err when Gemini client not provided', async () => {
+    const { removeBackgroundFromImage } = await import('../handler')
     const mockBuffer = Buffer.from([0x89, 0x50, 0x4e, 0x47])
 
-    const result = await removeBackgroundWithImgly(mockBuffer)
+    const result = await removeBackgroundFromImage(mockBuffer)
 
     expect(result.success).toBe(false)
     if (!result.success) {
-      expect(result.error.message).toContain('@imgly background removal disabled')
+      expect(result.error.message).toContain('Gemini API not available')
     }
   })
 
-  it('should fallback to Gemini when @imgly fails and client provided', async () => {
-    vi.doMock('@imgly/background-removal-node', () => ({
-      removeBackground: vi.fn().mockRejectedValue(new Error('imgly error')),
-    }))
-
+  it('should use Gemini when client provided', async () => {
     const { removeBackgroundFromImage } = await import('../handler')
     const mockBuffer = Buffer.from([0x89, 0x50, 0x4e, 0x47])
 
@@ -319,20 +314,22 @@ describe('removeBackgroundFromImage (mocked)', () => {
     expect(mockGeminiClient.generateImage).toHaveBeenCalled()
   })
 
-  it('should return error when both @imgly and Gemini fail', async () => {
-    vi.doMock('@imgly/background-removal-node', () => ({
-      removeBackground: vi.fn().mockRejectedValue(new Error('imgly error')),
-    }))
-
+  it('should return error when Gemini fails', async () => {
     const { removeBackgroundFromImage } = await import('../handler')
     const mockBuffer = Buffer.from([0x89, 0x50, 0x4e, 0x47])
 
-    // No gemini client provided
-    const result = await removeBackgroundFromImage(mockBuffer)
+    const mockGeminiClient = {
+      generateImage: vi.fn().mockResolvedValue({
+        success: false,
+        error: { message: 'Gemini API error' },
+      }),
+    }
+
+    const result = await removeBackgroundFromImage(mockBuffer, mockGeminiClient as any)
 
     expect(result.success).toBe(false)
     if (!result.success) {
-      expect(result.error.message).toContain('Gemini API fallback not available')
+      expect(result.error.message).toContain('Gemini background removal failed')
     }
   })
 })

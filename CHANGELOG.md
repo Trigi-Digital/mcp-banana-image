@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING**: `remove_background` tool now requires `GEMINI_API_KEY` environment variable
+  - Removed `@imgly/background-removal-node` dependency (~311 MB reduction)
+  - Background removal now uses Gemini API exclusively
+  - Docker image size reduced from ~923 MB to ~150-200 MB
+
+### Removed
+
+- `@imgly/background-removal-node` dependency (AGPL-3.0 licensed, 311 MB)
+- `onnxruntime-node` transitive dependency
+- Local ONNX model downloads for background removal
+
 ### Added
 
 - This CHANGELOG.md file to track version history

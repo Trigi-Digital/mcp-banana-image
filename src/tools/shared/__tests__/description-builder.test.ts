@@ -20,7 +20,7 @@ describe('description-builder', () => {
         notFor: [
           {
             scenario: 'Fine-grained control over image parameters',
-            alternative: 'generate_image_pro',
+            alternative: 'generate_image with advanced options',
           },
           { scenario: 'Editing existing images', alternative: 'edit_image' },
         ],
@@ -36,7 +36,7 @@ describe('description-builder', () => {
       expect(result).toContain('- User is not a prompt engineering expert')
       expect(result).toContain('NOT for:')
       expect(result).toContain(
-        '- Fine-grained control over image parameters (use generate_image_pro instead)'
+        '- Fine-grained control over image parameters (use generate_image with advanced options instead)'
       )
       expect(result).toContain('- Editing existing images (use edit_image instead)')
       expect(result).toContain('Example: "Create a hero image for a coffee shop website"')

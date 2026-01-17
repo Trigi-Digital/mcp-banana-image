@@ -301,4 +301,207 @@ describe('generate-image schema', () => {
       expect(input.aspectRatio).toBe('1:1')
     })
   })
+
+  describe('resize parameters', () => {
+    describe('targetWidth validation', () => {
+      it('should accept valid targetWidth', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetWidth: 800,
+        })
+        expect(result.success).toBe(true)
+      })
+
+      it('should accept boundary values', () => {
+        const minResult = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetWidth: 1,
+        })
+        expect(minResult.success).toBe(true)
+
+        const maxResult = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetWidth: 16384,
+        })
+        expect(maxResult.success).toBe(true)
+      })
+
+      it('should reject zero', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetWidth: 0,
+        })
+        expect(result.success).toBe(false)
+        if (!result.success) {
+          expect(result.error.issues[0]?.message).toContain('minimum is 1 pixel')
+        }
+      })
+
+      it('should reject negative', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetWidth: -100,
+        })
+        expect(result.success).toBe(false)
+      })
+
+      it('should reject above max', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetWidth: 16385,
+        })
+        expect(result.success).toBe(false)
+        if (!result.success) {
+          expect(result.error.issues[0]?.message).toContain('maximum is 16384 pixels')
+        }
+      })
+
+      it('should reject non-integer', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetWidth: 800.5,
+        })
+        expect(result.success).toBe(false)
+        if (!result.success) {
+          expect(result.error.issues[0]?.message).toContain('must be an integer')
+        }
+      })
+    })
+
+    describe('targetHeight validation', () => {
+      it('should accept valid targetHeight', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetHeight: 600,
+        })
+        expect(result.success).toBe(true)
+      })
+
+      it('should accept boundary values', () => {
+        const minResult = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetHeight: 1,
+        })
+        expect(minResult.success).toBe(true)
+
+        const maxResult = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetHeight: 16384,
+        })
+        expect(maxResult.success).toBe(true)
+      })
+
+      it('should reject zero', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetHeight: 0,
+        })
+        expect(result.success).toBe(false)
+      })
+
+      it('should reject above max', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetHeight: 16385,
+        })
+        expect(result.success).toBe(false)
+      })
+
+      it('should reject non-integer', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetHeight: 600.5,
+        })
+        expect(result.success).toBe(false)
+      })
+    })
+
+    describe('resizeFit validation', () => {
+      it('should accept all fit modes', () => {
+        const fitModes = ['cover', 'contain', 'fill', 'inside', 'outside'] as const
+        for (const fit of fitModes) {
+          const result = generateImageSchema.safeParse({
+            prompt: 'test',
+            resizeFit: fit,
+          })
+          expect(result.success).toBe(true)
+        }
+      })
+
+      it('should reject invalid fit mode', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          resizeFit: 'stretch',
+        })
+        expect(result.success).toBe(false)
+        if (!result.success) {
+          expect(result.error.issues[0]?.message).toContain('resizeFit validation failed')
+        }
+      })
+    })
+
+    describe('resizeBackground validation', () => {
+      it('should accept valid hex colors', () => {
+        const validColors = ['#FFFFFF', '#000000', '#FF5733', '#000000FF', '#FFFFFFCC']
+        for (const color of validColors) {
+          const result = generateImageSchema.safeParse({
+            prompt: 'test',
+            resizeBackground: color,
+          })
+          expect(result.success).toBe(true)
+        }
+      })
+
+      it('should reject invalid hex formats', () => {
+        const invalidColors = ['#GGG', 'red', 'rgb(255,0,0)', '#FFF', '000000', '#12345']
+        for (const color of invalidColors) {
+          const result = generateImageSchema.safeParse({
+            prompt: 'test',
+            resizeBackground: color,
+          })
+          expect(result.success).toBe(false)
+        }
+      })
+
+      it('should show correct error message for invalid hex', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          resizeBackground: 'red',
+        })
+        expect(result.success).toBe(false)
+        if (!result.success) {
+          expect(result.error.issues[0]?.message).toContain('must be hex color')
+        }
+      })
+    })
+
+    describe('combined resize params', () => {
+      it('should accept all resize params together', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetWidth: 1920,
+          targetHeight: 1080,
+          resizeFit: 'cover',
+          resizeBackground: '#FFFFFF',
+        })
+        expect(result.success).toBe(true)
+      })
+
+      it('should work with targetWidth only', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetWidth: 800,
+        })
+        expect(result.success).toBe(true)
+      })
+
+      it('should work with targetHeight only', () => {
+        const result = generateImageSchema.safeParse({
+          prompt: 'test',
+          targetHeight: 600,
+        })
+        expect(result.success).toBe(true)
+      })
+    })
+  })
 })
