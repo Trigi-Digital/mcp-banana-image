@@ -192,18 +192,18 @@ describe('analyzeImageSchema', () => {
   })
 
   describe('model validation', () => {
-    it('should default to gemini-3-flash-preview', () => {
+    it('should default to gemini-3-flash', () => {
       const result = analyzeImageSchema.safeParse({
         imagePath: '/path/to/image.jpg',
       })
 
       expect(result.success).toBe(true)
       if (result.success) {
-        expect(result.data.model).toBe('gemini-3-flash-preview')
+        expect(result.data.model).toBe('gemini-3-flash')
       }
     })
 
-    it.each(['gemini-3-flash-preview', 'gemini-3-pro-preview'] as const)(
+    it.each(['gemini-3-flash', 'gemini-3-pro-preview'] as const)(
       'should accept valid model: %s',
       (model) => {
         const result = analyzeImageSchema.safeParse({

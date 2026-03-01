@@ -136,7 +136,7 @@ describe('gemini-client', () => {
       if (result.success) {
         expect(result.data.imageData).toBeInstanceOf(Buffer)
         expect(result.data.mimeType).toBe('image/png')
-        expect(result.data.metadata.model).toBe('gemini-3-pro-image-preview')
+        expect(result.data.metadata.model).toBe('gemini-3.1-flash-image')
         expect(result.data.metadata.prompt).toBe('Generate a beautiful landscape')
         expect(result.data.metadata.inputImageProvided).toBe(false)
         expect(result.data.metadata.timestamp).toBeInstanceOf(Date)

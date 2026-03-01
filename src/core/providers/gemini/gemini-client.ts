@@ -124,7 +124,7 @@ function isGeminiResponse(obj: unknown): obj is GeminiResponse {
  * Implementation of Gemini API client with ImageProvider contract
  */
 class GeminiClientImpl implements ImageProvider {
-  private readonly modelName = 'gemini-3-pro-image-preview'
+  private readonly modelName = 'gemini-3.1-flash-image'
   private readonly logger: Logger
   private readonly retryConfig: RetryConfig
 
@@ -200,7 +200,7 @@ class GeminiClientImpl implements ImageProvider {
       }
 
       // Construct config object for generateContent
-      // Note: For gemini-3-pro-image-preview, responseModalities is not needed
+      // Note: For gemini-3.1-flash-image, responseModalities is not needed
       // as the model natively outputs images. Adding it may interfere with imageConfig.
       const imageConfig: Record<string, string> = {}
       if (params.aspectRatio) {
