@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="https://r2.trigidigital.com/mcp-banana-image.webp" alt="MCP Banana Image" width="400"/>
+  <img src="assets/mcp-banana-image.webp" alt="MCP Banana Image" width="400"/>
 </p>
 
 <h1 align="center">MCP Banana Image</h1>
 
 <p align="center">
-  <strong>AI-Powered Image Generation MCP Server using Google Banana 3 Pro with custom endpoint</strong>
+  <strong>AI-Powered Image Generation MCP Server using Google Nano Banana 2 with custom endpoint</strong>
 </p>
 
 <p align="center">
@@ -43,7 +43,7 @@
 
 ## Overview
 
-**MCP Banana Image** is a Model Context Protocol (MCP) server that brings AI-powered image generation capabilities to your favorite AI coding assistants. Built with Google's Banana 3 Pro, it offers **16 specialized tools** for image generation, editing, analysis, and processing - all through a simple natural language interface.
+**MCP Banana Image** is a Model Context Protocol (MCP) server that brings AI-powered image generation capabilities to your favorite AI coding assistants. Built with Google's Nano Banana 2 (gemini-3.1-flash-image) for image generation and gemini 3 flash for text enhancement, it offers **16 specialized tools** for image generation, editing, analysis, and processing - all through a simple natural language interface.
 
 ### Highlights
 

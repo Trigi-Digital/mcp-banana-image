@@ -359,7 +359,7 @@ describe('GeminiText', () => {
       expect(result.success).toBe(true)
       expect(mockGenerateContent).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: 'gemini-3-flash-preview',
+          model: 'gemini-3-flash',
           contents: expect.arrayContaining([
             expect.objectContaining({
               parts: expect.arrayContaining([
@@ -435,7 +435,7 @@ describe('GeminiText', () => {
       expect(result.success).toBe(true)
       expect(mockGenerateContent).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: 'gemini-3-flash-preview',
+          model: 'gemini-3-flash',
           contents: 'simple text prompt',
         })
       )

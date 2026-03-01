@@ -21,7 +21,7 @@ vi.mock('src/core/providers', () => {
             imageData: Buffer.from('mock-image-data', 'utf-8'),
             mimeType: 'image/png',
             metadata: {
-              model: 'gemini-3-pro-image-preview',
+              model: 'gemini-3.1-flash-image',
               prompt: 'test prompt',
               timestamp: new Date(),
               inputImageProvided: false,

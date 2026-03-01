@@ -22,7 +22,7 @@ export interface GenerationConfig {
   timeout?: number
   systemInstruction?: string
   inputImage?: string // Optional base64-encoded image for multimodal context
-  model?: string // Optional model override (default: gemini-3-flash-preview)
+  model?: string // Optional model override (default: gemini-3-flash)
 }
 
 /**
@@ -93,7 +93,7 @@ interface ErrorWithCode extends Error {
  * Implementation of Gemini Text Client with retry handler
  */
 class GeminiTextImpl implements TextProvider {
-  private readonly defaultModelName = 'gemini-3-flash-preview'
+  private readonly defaultModelName = 'gemini-3-flash'
   private readonly genai: GeminiAIInstance
   private readonly logger: Logger
   private readonly retryConfig: RetryConfig

@@ -150,7 +150,7 @@ class GeminiTextClientMock implements GeminiTextClient {
       originalPrompt: prompt,
       appliedPractices: this.getAppliedPractices(enhancementLevel),
       metadata: {
-        model: 'gemini-3-flash-preview',
+        model: 'gemini-3-flash',
         processingTime: Math.floor(Math.random() * 10000) + 5000, // 5-15 seconds
         timestamp: new Date(),
         enhancementLevel,
